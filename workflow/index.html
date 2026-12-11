@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workflow ระบบค่าบริการห้องประชุม</title>
+<meta name="claude:search" content="ร่างการออกแบบ workflow ของระบบคำนวณค่าบริการห้องประชุมและบริหารรายได้ แสดงเป็นแผนภาพ swimlane แยกสีตามผู้เกี่ยวข้องแต่ละฝ่าย แผนภาพเปรียบเทียบขั้นตอนเดิมกับขั้นตอนใหม่ และแผนภาพสถานะของคำขอใช้ห้อง พร้อมตารางเส้นทางตามประเภทผู้ขอ โมดูลของระบบ บทบาทผู้ใช้ และคำถามที่ต้องยืนยัน หน้าตาเป็นมิตร พื้นสีครีมอ่อน กล่องมุมมน สีพาสเทลแยกฝ่าย คล้ายเอกสารออกแบบระบบหรือ business process diagram">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600&family=IBM+Plex+Sans+Thai+Looped:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfaf6,#14161c);--ink:light-dark(#23262d,#eef0f4);--mute:light-dark(#646a73,#a6acb6);
+--rule:light-dark(#e7e3da,#2d313b);--card:light-dark(#ffffff,#1d2029);--alt:light-dark(#f4f1e9,#181b22);
+--line:light-dark(#858b95,#8e949e);
+--c0:light-dark(#2f6fe4,#80abff);--s0:light-dark(#eaf2ff,#1b2741);
+--c1:light-dark(#0f9f8f,#52d2c1);--s1:light-dark(#e2f6f2,#14302d);--sys:light-dark(#11a393,#1c8c7f);
+--c2:light-dark(#dd7f12,#ffb65e);--s2:light-dark(#fff2e0,#33281a);
+--c3:light-dark(#d4407f,#ff8fbe);--s3:light-dark(#ffebf3,#37202b);
+--c4:light-dark(#7656de,#b7a3ff);--s4:light-dark(#f1ecff,#272141);
+--c5:light-dark(#1f9657,#72d79c);--s5:light-dark(#e7f6ed,#173024);
+--warn:light-dark(#d64545,#ff8a80);--sw:light-dark(#fdeded,#3a1f20);--note:light-dark(#fff5d1,#332f19)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans Thai Looped",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin-inline:auto}
+h1,h2{font-family:Prompt,"IBM Plex Sans Thai Looped",sans-serif;font-weight:600;line-height:1.2;margin:0 0 .4em}
+h1{font-size:clamp(32px,4.6vw,48px)}
+h2{font-size:clamp(23px,3vw,30px);margin-top:.2em}
+h3{font-family:Prompt,sans-serif;font-weight:500;font-size:19px;margin:1.4em 0 .4em}
+p{max-width:70ch;margin:.4em 0 .9em}
+.lead{font-size:18px;max-width:62ch}
+.draft{display:inline-block;background:var(--note);border-radius:999px;padding:4px 14px;font-size:14px;margin-bottom:16px}
+.scroll{overflow-x:auto}
+nav.scroll{display:flex;gap:10px;padding:4px 0;margin-top:22px}
+nav a{flex:none;color:var(--ink);background:var(--card);border:1px solid var(--rule);border-radius:999px;padding:7px 16px;font-size:15px;text-decoration:none;white-space:nowrap}
+nav a:hover,nav a:focus-visible{border-color:var(--c0);color:var(--c0);outline:none}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin:26px 0 0}
+.keys div{border-radius:18px;padding:18px 20px}
+.keys b{display:block;font-family:Prompt,sans-serif;font-weight:600;font-size:19px;margin-bottom:4px}
+.keys span{font-size:15px}
+figure{margin:18px 0 8px}
+.sheet{background:var(--card);border:1px solid var(--rule);border-radius:20px;padding:14px}
+figcaption{font-size:14px;color:var(--mute);margin-top:10px;max-width:84ch}
+svg{display:block;height:auto;font-family:"IBM Plex Sans Thai Looped",sans-serif}
+#lanes{min-width:1100px;width:100%}
+#diff{min-width:760px;width:100%}
+#statesvg{min-width:820px;width:100%}
+.lt{font-size:15px;font-weight:700}.ls{font-size:12px;fill:var(--mute)}
+.ph{font-size:13px;font-weight:700;fill:var(--mute)}
+.t1{font-size:13.5px;font-weight:700;fill:var(--ink)}.t2{font-size:12px;fill:var(--mute)}
+.on{fill:#fff}
+.numt{font-size:11px;font-weight:700;fill:var(--card)}
+.ed{fill:none;stroke:var(--line);stroke-width:1.6;stroke-linejoin:round}
+.el{font-size:12.5px;font-weight:700;paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round}
+.code{font-size:11px;fill:var(--mute);font-family:ui-monospace,Consolas,monospace}
+.tablebox{background:var(--card);border:1px solid var(--rule);border-radius:18px;padding:6px 16px;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:11px 10px;border-bottom:1px solid var(--rule)}
+tr:last-child td{border-bottom:0}
+th{font-size:14px;color:var(--mute);font-weight:600}
+td:first-child{font-weight:700}
+.pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:13.5px;font-weight:600}
+.q{color:var(--mute)}
+.mods{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:14px;margin-top:16px}
+.mods div{border-radius:18px;padding:16px 18px}
+.mods b{font-family:Prompt,sans-serif;font-weight:600;font-size:18px}.mods p{font-size:15px;margin:.3em 0 .5em}
+.mods small{font-size:13px;font-weight:700;background:var(--card);border-radius:999px;padding:2px 10px}
+ol.open{list-style:none;padding:0;max-width:86ch;counter-reset:q}
+ol.open li{counter-increment:q;position:relative;background:var(--card);border:1px solid var(--rule);border-radius:16px;padding:12px 16px 12px 58px;margin:10px 0}
+ol.open li::before{content:counter(q);position:absolute;left:16px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--c4);color:var(--card);font-weight:700;font-size:14px;display:grid;place-items:center}
+.alt-band{background:var(--alt)}
+footer{font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack tr:last-child{border-bottom:0}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-weight:400}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+<span class="draft">ร่างออกแบบจากการสัมภาษณ์ลูกค้า 11 ธ.ค. 2569 · ยังไม่ได้ยืนยันกับลูกค้า</span>
+<h1>Workflow ระบบค่าบริการห้องประชุม</h1>
+<p class="lead">ผู้ขอใช้ยื่นคำขอครั้งเดียว ระบบเช็กห้องและคิดราคาเอง แล้วแจ้งงานอาคารกับฝ่ายฝึกอบรม<strong>พร้อมกัน</strong> จากนั้นคำขอเดินผ่านสายอนุมัติไปจนการเงินกดยืนยันในระบบ เอกสารทุกใบผูกอยู่กับคำขอเดียว</p>
+<div class="keys">
+<div style="background:var(--s0)"><b style="color:var(--c0)">ยื่นที่เดียว</b><span>แทนการทำบันทึกแล้วต้องจองในระบบซ้ำอีกรอบ</span></div>
+<div style="background:var(--s2)"><b style="color:var(--c2)">แจ้งพร้อมกัน</b><span>พี่อามกับพี่นุ่นเห็นคำขอเดียวกัน คำขอที่ห้องไม่ว่างก็ไม่ตกหาย</span></div>
+<div style="background:var(--s1)"><b style="color:var(--c1)">ระบบคิดราคา</b><span>ตามวันที่ใช้จริงรายวัน เวลา และประเภทผู้ใช้ แล้วออกใบเสนอราคาให้</span></div>
+<div style="background:var(--s5)"><b style="color:var(--c5)">เอกสารครบชุด</b><span>การเงินแนบใบแจ้งหนี้และใบเสร็จในระบบ ปิดงานแล้วเข้ารายงานเอง</span></div>
+</div>
+<nav class="scroll" aria-label="หัวข้อ">
+<a href="#flow">Workflow หลัก</a><a href="#change">เดิม vs ใหม่</a><a href="#paths">เส้นทางตามประเภท</a><a href="#states">สถานะคำขอ</a><a href="#modules">โมดูลและบทบาท</a><a href="#open">ต้องยืนยัน</a>
+</nav>
+</div></header>
+
+<section class="band" id="flow" style="padding-top:0"><div class="wrap">
+<h2>ทุกฝ่ายทำงานบนคำขอเดียวกัน ตั้งแต่ยื่นจนปิดงาน</h2>
+<p>แต่ละแถวสีคือหนึ่งฝ่าย กล่องสีเขียวมิ้นต์ทึบคือขั้นที่ระบบทำเอง ตัวเลขในวงกลมคือลำดับขั้น</p>
+<figure>
+<div class="sheet scroll"><svg id="lanes" viewBox="0 0 1530 760" role="img" aria-label="แผนภาพ swimlane: ผู้ขอยื่นคำขอ ระบบเช็กห้องและคิดราคาแล้วแจ้งงานอาคารและฝ่ายฝึกอบรมพร้อมกัน ส่งอนุมัติตามสายงาน แยกเส้นทางภายนอกให้ลูกค้ายืนยันยอด ภายในส่งการเงินโดยตรง ไม่เก็บเงินข้ามไปใช้ห้อง การเงินออกใบแจ้งหนี้ ผู้ขอชำระ ใช้ห้อง ทำแบบประเมิน คืนเงินประกัน และปิดงาน"></svg></div>
+<figcaption>หลังอนุมัติ คำขอแยกเป็นสามทาง: <b style="color:var(--c0)">ภายนอก</b> ต้องเซ็นยืนยันยอดก่อน (6–7), <b style="color:var(--c3)">ภายใน</b> ส่งการเงินเลย (8), <b style="color:var(--c5)">ไม่เก็บเงิน</b> ข้ามไปใช้ห้องได้ทันที (11) · กล่องเส้นประคือช่องทางที่พี่นุ่นบันทึกคำขอแทนลูกค้าที่ติดต่อด้วยวาจา</figcaption>
+</figure>
+</div></section>
+
+<section class="band alt-band" id="change"><div class="wrap">
+<h2>จากการส่งต่อเป็นทอด เป็นการแจ้งพร้อมกัน</h2>
+<p>ปัญหาเดิมเกิดจากเรื่องเดินเป็นสายเดียว ถ้าห้องไม่ว่าง เรื่องจะตกไปก่อนถึงพี่นุ่น และถ้าพี่นุ่นไม่อยู่ ผู้ใช้มาใช้ห้องแล้วแต่เก็บเงินไม่ได้</p>
+<figure>
+<div class="sheet scroll"><svg id="diff" viewBox="0 0 1100 330" role="img" aria-label="เปรียบเทียบ: ขั้นตอนเดิมส่งต่อจากบันทึกไปพี่อาม พี่นุ่น หัวหน้าสำนักงาน รองฯ ผอ. การเงิน ทีละทอด ขั้นตอนใหม่ระบบรับคำขอแล้วแจ้งพี่อามและพี่นุ่นพร้อมกันพร้อมราคาที่คำนวณแล้ว"></svg></div>
+<figcaption>เส้นที่หายไปคือการส่งต่อจากพี่อามไปพี่นุ่น ระบบเป็นคนกระจายเรื่องแทน และเก็บคำขอทุกใบไว้ทำสถิติ รวมถึงใบที่ห้องไม่ว่าง</figcaption>
+</figure>
+</div></section>
+
+<section class="band" id="paths"><div class="wrap">
+<h2>ประเภทผู้ขอเป็นตัวกำหนดเส้นทางของคำขอ</h2>
+<div class="tablebox">
+<table class="stack">
+<thead><tr><th>กรณี</th><th>ใบเสนอราคา</th><th>สายอนุมัติ</th><th>ลูกค้ายืนยันยอด</th><th>ใบแจ้งหนี้</th><th>เงินประกัน</th></tr></thead>
+<tbody>
+<tr><td><span class="pill" style="background:var(--s3);color:var(--c3)">ภายใน · เก็บเงิน</span></td><td>ระบบออกให้</td><td>หน.สำนักงาน → รองฯ → ผอ.</td><td>ไม่ต้อง</td><td>การเงินออก</td><td>รอผลขอยกเว้น <span class="q">(ใช้หนังสือรับผิดชอบแทน)</span></td></tr>
+<tr><td><span class="pill" style="background:var(--s5);color:var(--c5)">ภายใน · ไม่เก็บเงิน</span></td><td>ไม่ออก</td><td>หน.สำนักงาน → รองฯ → ผอ. <span class="q">(?)</span></td><td>ไม่ต้อง</td><td>ไม่ออก</td><td>ไม่เก็บ</td></tr>
+<tr><td><span class="pill" style="background:var(--s0);color:var(--c0)">ภายนอก / เอกชน</span></td><td>ระบบออกให้</td><td>หน.สำนักงาน → ผอ. <span class="q">(ข้ามรองฯ เพื่อให้ออกได้ใน 1–2 ชม.)</span></td><td>ต้องเซ็นยืนยัน</td><td>การเงินออก</td><td>เก็บ 5,000 บาท คืนหลังใช้ห้อง</td></tr>
+<tr><td><span class="pill" style="background:var(--s0);color:var(--c0)">Walk-in / โทรมา</span></td><td colspan="5">พี่นุ่นบันทึกคำขอแทนในระบบ แล้วเดินตามเส้นทางของหน่วยงานภายนอก</td></tr>
+</tbody>
+</table>
+</div>
+<p class="q" style="font-size:14px">ห้องรับประทานอาหาร: หน่วยงานภายในได้ฟรี หน่วยงานภายนอกคิดเงิน · คิดเงินตามวันที่ใช้จริงรายวัน และคิดล่วงเวลานอกช่วง 08:00–16:00</p>
+</div></section>
+
+<section class="band alt-band"><div class="wrap">
+<h2 id="states">คำขอหนึ่งใบมี 11 สถานะหลัก และ 3 ทางออก</h2>
+<p>สีของกล่องบอกว่าสถานะนั้นรอฝ่ายไหนทำงาน (สีเดียวกับแผนภาพด้านบน) ชื่อภาษาอังกฤษใต้กล่องเป็นค่าที่เสนอให้เก็บในคอลัมน์ status ของฐานข้อมูล</p>
+<figure>
+<div class="sheet scroll"><svg id="statesvg" viewBox="0 0 1040 360" role="img" aria-label="แผนภาพสถานะ: ร่าง ยื่นแล้ว ตรวจห้องและราคา รออนุมัติ รอลูกค้ายืนยัน รอใบแจ้งหนี้ รอชำระ ชำระแล้ว ใช้ห้องแล้ว รอคืนประกัน ปิดงาน มีทางออกเป็นห้องไม่ว่าง ไม่อนุมัติ และยกเลิก"></svg></div>
+<figcaption>ภายในข้ามสถานะรอลูกค้ายืนยัน · ไม่เก็บเงินข้ามจากรออนุมัติไปใช้ห้องแล้ว · ไม่มีเงินประกันข้ามรอคืนประกัน · ยกเลิกได้ทุกสถานะก่อนชำระเงิน</figcaption>
+</figure>
+</div></section>
+
+<section class="band" id="modules"><div class="wrap">
+<h2>แบ่งระบบเป็น 8 โมดูล แยกจากระบบจองเดิมแต่เชื่อมกันได้</h2>
+<p>พี่นุ่นแนะนำให้ทำเป็นโมดูล ระบบนี้จึงไม่ต้องสร้างส่วนจองห้องซ้ำ แต่อ่านตารางห้องว่างจากระบบของพี่ตองผ่านตัวเชื่อม และใช้ SSO ของมหาวิทยาลัยเหมือนกัน</p>
+<div class="mods" id="mods"></div>
+
+<h3>บทบาทและสิทธิ์</h3>
+<div class="tablebox">
+<table class="stack">
+<thead><tr><th>บทบาท</th><th>เข้าระบบด้วย</th><th>ทำอะไรได้</th></tr></thead>
+<tbody id="roles"></tbody>
+</table>
+</div>
+</div></section>
+
+<section class="band alt-band" id="open"><div class="wrap">
+<h2>ต้องยืนยัน 6 ข้อก่อนลงมือออกแบบหน้าจอ</h2>
+<ol class="open">
+<li><b>ลงนามจริงหรือบันทึกในระบบ</b> — สายอนุมัติต้องเซ็นบนกระดาษ หรือกดอนุมัติในระบบได้เลย (เคยมีพูดว่าเอกสารเรื่องเงินเซ็นดิจิทัลไม่ได้)</li>
+<li><b>ภายในที่ไม่เก็บเงินต้องผ่านถึง ผอ. ไหม</b> หรือจบที่พี่นุ่นกับหัวหน้าสำนักงาน</li>
+<li><b>ลูกค้าภายนอกมีบัญชีในระบบไหม</b> หรือยืนยันยอดผ่านลิงก์ หรืออัปโหลดใบที่เซ็นแล้ว</li>
+<li><b>เชื่อมระบบจองเดิมแค่ไหน</b> — อ่านตารางห้องว่างอย่างเดียว หรือเขียนการจองกลับไปด้วย (ต้องคุยกับพี่ตองเรื่องฐานข้อมูลและ API)</li>
+<li><b>ใบแจ้งหนี้และใบเสร็จ</b> ออกจากระบบการเงินของมหาวิทยาลัยแล้วแนบไฟล์ หรือให้ระบบนี้สร้างเอง</li>
+<li><b>ใช้ห้องเกินวันหรือเวลาที่ขอ</b> ออกใบแจ้งหนี้เพิ่มเติม หรือแก้ใบเดิมก่อนออก</li>
+</ol>
+</div></section>
+
+<footer class="band" style="padding-top:20px"><div class="wrap">ที่มา: สรุปการประชุมเก็บความต้องการกับฝ่ายฝึกอบรม อุทยานเทคโนโลยี มจพ. · ขั้นตอนที่ระบบทำเองและการแบ่งโมดูลเป็นข้อเสนอของทีม ไม่ใช่สิ่งที่ลูกค้ากำหนด</div></footer>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COLS=['line','c0','c3','c5','warn'];
+let P='a-';
+const defs=()=>`<defs>${COLS.map(c=>`<marker id="${P}${c}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0.5L10,5L0,9.5z" style="fill:var(--${c})"/></marker>`).join('')}</defs>`;
+/* path(points, colour var name, dashed, arrowhead) */
+const path=(pts,col='line',dash=false,head=true)=>`<path class="ed" d="M${pts.map(p=>p.join(',')).join('L')}" style="stroke:var(--${col})${col==='line'?'':';stroke-width:2'}"${dash?' stroke-dasharray="6 5"':''}${head?` marker-end="url(#${P}${col})"`:''}/>`;
+const label=(x,y,t,col='c1',anchor='start')=>`<text class="el" x="${x}" y="${y}" text-anchor="${anchor}" style="fill:var(--${col})">${esc(t)}</text>`;
+
+/* ---------- swimlane ---------- */
+const LW=150,PW=230,HH=48,LH=118,BW=194,BH=60;
+const lanes=[['ผู้ขอใช้ห้อง','ภายใน / ภายนอก'],['ระบบ','ทำงานอัตโนมัติ'],['งานอาคาร','พี่อาม'],['ฝ่ายฝึกอบรม','พี่นุ่น'],['ผู้อนุมัติ','หน.สนง. · รองฯ · ผอ.'],['การเงิน','']];
+const phases=['ยื่นคำขอ','ตรวจห้องและราคา','อนุมัติ','ยืนยันยอด (ภายนอก)','แจ้งหนี้และชำระ','ใช้ห้องและปิดงาน'];
+const cx=p=>LW+p*PW+PW/2, cy=l=>HH+l*LH+LH/2, bx=p=>LW+p*PW;
+const N={
+ n1:[0,0,'1','ยื่นคำขอครั้งเดียว','เลือกห้อง · วันที่ใช้จริง'],
+ n1b:[3,0,'1′','บันทึกคำขอแทนลูกค้า','walk-in หรือโทรมา','alt'],
+ n2:[1,0,'2','เช็กห้องว่าง + คิดราคา','แจ้งสองฝ่ายพร้อมกัน','sys'],
+ n3:[2,1,'3a','ยืนยันห้อง','ไม่ว่าง → เสนอห้องอื่น'],
+ n4:[3,1,'3b','ตรวจ / ปรับราคา','เก็บ · ไม่เก็บ · ยกเว้นประกัน'],
+ n5:[1,2,'4','ออกใบเสนอราคา','ครบสองฝ่าย → ส่งอนุมัติ','sys'],
+ n6:[4,2,'5','อนุมัติตามสายงาน','หน.สนง. → (รองฯ) → ผอ.'],
+ n7:[1,3,'6','ส่งใบเสนอราคาให้ลูกค้า','เฉพาะหน่วยงานภายนอก','sys'],
+ n8:[0,3,'7','เซ็นยืนยันยอด','อัปโหลดใบที่เซ็นแล้ว'],
+ n9:[1,4,'8','ส่งเรื่องถึงการเงิน','พร้อมเอกสารที่อนุมัติ','sys'],
+ n10:[5,4,'9','ออกใบแจ้งหนี้','แนบไฟล์ · กดยืนยันในระบบ'],
+ n11:[0,4,'10','ชำระเงิน','ระบบส่งใบแจ้งหนี้ให้'],
+ n12:[0,5,'11','ใช้ห้อง · ทำแบบประเมิน','ระบบส่งลิงก์หลังใช้ห้อง'],
+ n13:[2,5,'12','บันทึกการใช้จริง','เกินวัน/เวลา → คิดส่วนต่าง'],
+ n14:[5,5,'13','แนบใบเสร็จ · คืนประกัน','แนบสำเนาบัตรประชาชน'],
+ n15:[3,5,'14','ตรวจครบ · ปิดงาน','เข้ารายงานผู้บริหารเอง']
+};
+const L=k=>cx(N[k][1])-BW/2, R=k=>cx(N[k][1])+BW/2, T=k=>cy(N[k][0])-BH/2, B=k=>cy(N[k][0])+BH/2, X=k=>cx(N[k][1]), Y=k=>cy(N[k][0]);
+const W=LW+6*PW, H=HH+6*LH;
+P='f-';let s=defs();
+lanes.forEach(([a,b],i)=>{
+  s+=`<rect x="0" y="${HH+i*LH+3}" width="${W}" height="${LH-6}" rx="16" style="fill:var(--s${i})"/>`;
+  s+=`<circle cx="24" cy="${cy(i)-7}" r="7" style="fill:var(--c${i})"/>`;
+  s+=`<text class="lt" x="38" y="${cy(i)-2}" style="fill:var(--c${i})">${esc(a)}</text>`+(b?`<text class="ls" x="38" y="${cy(i)+17}">${esc(b)}</text>`:'');
+});
+phases.forEach((t,p)=>{
+  s+=`<text class="ph" x="${cx(p)}" y="30" text-anchor="middle">${esc(t)}</text>`;
+});
+const g=12;
+const E=[
+ path([[X('n1'),B('n1')],[X('n1'),T('n2')]]),
+ path([[X('n1b'),T('n1b')],[X('n1b'),B('n2')]],'c3',true),
+ path([[R('n2'),Y('n2')],[bx(1)-g+12,Y('n2')],[bx(1)-g+12,Y('n3')],[L('n3'),Y('n3')]]),
+ path([[bx(1)-g+12,Y('n3')],[bx(1)-g+12,Y('n4')],[L('n4'),Y('n4')]]),
+ path([[R('n3'),Y('n3')],[bx(2),Y('n3')],[bx(2),Y('n5')+8],[L('n5'),Y('n5')+8]]),
+ path([[R('n4'),Y('n4')],[bx(2),Y('n4')],[bx(2),Y('n3')]],'line',false,false),
+ path([[X('n5'),B('n5')],[X('n5'),T('n6')]]),
+ path([[R('n6'),Y('n6')-16],[bx(3),Y('n6')-16],[bx(3),Y('n7')],[L('n7'),Y('n7')]],'c0'),
+ path([[R('n6'),Y('n6')+2],[bx(4)-6,Y('n6')+2],[bx(4)-6,Y('n9')+8],[L('n9'),Y('n9')+8]],'c3'),
+ path([[R('n6'),Y('n6')+18],[bx(5)+8,Y('n6')+18],[bx(5)+8,B('n12')+22],[X('n12')-44,B('n12')+22],[X('n12')-44,B('n12')]],'c5',true),
+ path([[X('n7'),T('n7')],[X('n7'),B('n8')]],'c0'),
+ path([[R('n8'),Y('n8')],[bx(4)+6,Y('n8')],[bx(4)+6,Y('n9')-8],[L('n9'),Y('n9')-8]],'c0'),
+ path([[X('n9'),B('n9')],[X('n9'),T('n10')]]),
+ path([[R('n10'),Y('n10')-10],[bx(5)-12,Y('n10')-10],[bx(5)-12,B('n11')+16],[X('n11')+40,B('n11')+16],[X('n11')+40,B('n11')]]),
+ path([[R('n10'),Y('n10')+10],[L('n14'),Y('n10')+10]]),
+ path([[R('n11'),Y('n11')],[L('n12'),Y('n12')]]),
+ path([[X('n12')+44,B('n12')],[X('n12')+44,T('n13')]]),
+ path([[X('n13'),B('n13')],[X('n13'),T('n15')]]),
+ path([[X('n14'),T('n14')],[X('n14'),B('n15')]])
+];
+s+=E.join('');
+s+=label(R('n6')+8,Y('n6')-22,'ภายนอก','c0')+label(R('n6')+70,Y('n6')-4,'ภายใน','c3')+label(R('n6')+70,Y('n6')+38,'ไม่เก็บเงิน','c5')+label(X('n1b')+10,T('n1b')-50,'บันทึกแทน','c3');
+for(const k in N){
+  const [l,p,n,t1,t2,c='']=N[k];const x=cx(p)-BW/2,y=cy(l)-BH/2,sys=c==='sys';
+  const box=sys?`style="fill:var(--sys)"`:`style="fill:var(--card);stroke:var(--c${l});stroke-width:2"${c==='alt'?' stroke-dasharray="6 4"':''}`;
+  s+=`<rect x="${x}" y="${y}" width="${BW}" height="${BH}" rx="14" ${box}/>`+
+     `<text class="t1${sys?' on':''}" x="${x+34}" y="${y+25}">${esc(t1)}</text><text class="t2${sys?' on':''}" x="${x+34}" y="${y+44}" ${sys?'style="opacity:.9"':''}>${esc(t2)}</text>`+
+     `<circle cx="${x+18}" cy="${y+20}" r="11" style="fill:${sys?'#fff':`var(--c${l})`}"/><text class="numt" x="${x+18}" y="${y+24}" text-anchor="middle" ${sys?'style="fill:var(--sys)"':''}>${esc(n)}</text>`;
+}
+document.getElementById('lanes').innerHTML=s;
+
+/* ---------- AS-IS vs TO-BE ---------- */
+P='d-';let d=defs();
+const chip=(x,y,w,t,col,sub='')=>{
+  const sys=col==='sys';
+  const st=col==='old'?'fill:var(--card);stroke:var(--line);stroke-width:1.5':sys?'fill:var(--sys)':`fill:var(--s${col});stroke:var(--c${col});stroke-width:2`;
+  return `<rect x="${x}" y="${y-23}" width="${w}" height="46" rx="14" style="${st}"/><text class="t1${sys?' on':''}" x="${x+w/2}" y="${y+(sub?-2:5)}" text-anchor="middle">${esc(t)}</text>`+(sub?`<text class="t2${sys?' on':''}" x="${x+w/2}" y="${y+15}" text-anchor="middle">${esc(sub)}</text>`:'');
+};
+d+=`<text class="lt" x="0" y="30" style="fill:var(--mute)">เดิม</text><text class="ls" x="0" y="48">ส่งต่อทีละทอด</text>`;
+const asis=['บันทึก / จอง','พี่อาม','พี่นุ่น','หน.สนง.','รองฯ','ผอ.','การเงิน'];
+const ax=i=>130+i*138, ay=80, aw=112;
+asis.forEach((t,i)=>{d+=chip(ax(i),ay,aw,t,'old');if(i)d+=path([[ax(i-1)+aw,ay],[ax(i),ay]]);});
+d+=path([[ax(1)+aw/2,ay+23],[ax(1)+aw/2,ay+58]],'warn')+label(ax(1)+aw/2,ay+76,'ห้องไม่ว่าง → เรื่องตกหาย','warn','middle');
+d+=label(ax(2)+aw/2+60,ay+48,'คิดราคาเอง · ไม่อยู่ = เก็บเงินไม่ได้','warn','start');
+d+=`<line x1="0" y1="178" x2="1100" y2="178" style="stroke:var(--rule)" stroke-dasharray="4 6"/>`;
+d+=`<text class="lt" x="0" y="214" style="fill:var(--c1)">ใหม่</text><text class="ls" x="0" y="232">ระบบกระจายเรื่อง</text>`;
+const by=262;
+d+=chip(130,by,120,'คำขอเดียว',0);
+d+=path([[250,by],[290,by]]);
+d+=chip(290,by,190,'ระบบ','sys','เช็กห้อง + คิดราคา');
+d+=chip(560,by-34,150,'พี่อาม',2,'ยืนยันห้อง')+chip(560,by+34,150,'พี่นุ่น',3,'ตรวจราคา');
+d+=path([[480,by],[515,by],[515,by-34],[560,by-34]])+path([[515,by],[515,by+34],[560,by+34]]);
+d+=path([[710,by-34],[745,by-34],[745,by],[790,by]])+path([[710,by+34],[745,by+34],[745,by]],'line',false,false);
+d+=chip(790,by,120,'อนุมัติ',4)+path([[910,by],[950,by]])+chip(950,by,140,'การเงิน',5,'ยืนยันในระบบ');
+d+=label(515,by-52,'พร้อมกัน!','c2','middle');
+document.getElementById('diff').innerHTML=d;
+
+/* ---------- states ---------- */
+P='s-';let t=defs();
+const sx=i=>25+i*170, SW=140, SH=50, r0=40, r1=150, r2=285;
+const box=(x,y,w,h,th,code,col)=>{
+  const st=col==='warn'?'fill:var(--sw);stroke:var(--warn);stroke-width:1.5':`fill:var(--s${col});stroke:var(--c${col});stroke-width:2`;
+  return `<rect x="${x}" y="${y-h/2}" width="${w}" height="${h}" rx="14" style="${st}"/><text class="t1" x="${x+w/2}" y="${y-2}" text-anchor="middle">${esc(th)}</text><text class="code" x="${x+w/2}" y="${y+15}" text-anchor="middle">${esc(code)}</text>`;
+};
+const row1=[['ร่าง','DRAFT',0],['ยื่นแล้ว','SUBMITTED',1],['ตรวจห้อง·ราคา','REVIEWING',2],['รออนุมัติ','PENDING_APPROVAL',4],['รอลูกค้ายืนยัน','AWAITING_CUSTOMER',0],['รอใบแจ้งหนี้','AWAITING_INVOICE',5]];
+const row2=[['รอชำระ','AWAITING_PAYMENT',0],['ชำระแล้ว','PAID',5],['ใช้ห้องแล้ว','USED',2],['รอคืนประกัน','AWAITING_REFUND',5],['ปิดงาน','CLOSED',3]];
+row1.forEach((r,i)=>{if(i)t+=path([[sx(i-1)+SW,r1],[sx(i),r1]]);});
+row2.forEach((r,i)=>{if(i)t+=path([[sx(i-1)+SW,r2],[sx(i),r2]]);});
+const mid=i=>sx(i)+SW/2;
+t+=path([[mid(5),r1+SH/2],[mid(5),215],[mid(0),215],[mid(0),r2-SH/2]]);
+t+=path([[mid(3)+22,r1-SH/2],[mid(3)+22,98],[mid(5),98],[mid(5),r1-SH/2]],'c3')+label((mid(3)+mid(5))/2+12,92,'ภายใน: ข้ามขั้นนี้','c3','middle');
+t+=path([[mid(3),r1+SH/2],[mid(3),238],[mid(2)+30,238],[mid(2)+30,r2-SH/2]],'c5',true)+label(mid(3)+8,254,'ไม่เก็บเงิน','c5','start');
+t+=path([[mid(2),r2+SH/2],[mid(2),335],[mid(4),335],[mid(4),r2+SH/2]])+label((mid(2)+mid(4))/2,352,'ไม่มีเงินประกัน','line','middle');
+t+=path([[mid(2),r1-SH/2],[mid(2),r0+22]],'warn')+path([[mid(3)-22,r1-SH/2],[mid(3)-22,r0+22]],'warn');
+t+=box(sx(2),r0,SW,44,'ห้องไม่ว่าง','ROOM_UNAVAILABLE','warn');
+t+=box(sx(3)-20,r0,SW,44,'ไม่อนุมัติ','REJECTED','warn');
+t+=box(sx(0),r0,SW+170,44,'ยกเลิก — ได้ทุกสถานะก่อนชำระเงิน','CANCELLED','warn');
+row1.forEach(([a,b,c],i)=>t+=box(sx(i),r1,SW,SH,a,b,c));
+row2.forEach(([a,b,c],i)=>t+=box(sx(i),r2,SW,SH,a,b,c));
+document.getElementById('statesvg').innerHTML=t;
+
+/* ---------- modules & roles ---------- */
+const mods=[
+ ['ห้องและราคา','ข้อมูลห้องทั้งอาคาร รูปแบบการจัดและความจุ รูปห้อง หน้าแสดงราคาและประมาณราคาสำหรับลูกค้า','ขั้น 1',0],
+ ['คำขอใช้ห้อง','ฟอร์มคำขอที่เก็บวัน-เวลาที่ใช้จริงรายวัน add-on และเลขบันทึก e-สารบรรณ พร้อมตัวเชื่อมระบบจองเดิม','ขั้น 1–3',0],
+ ['คำนวณราคา','กฎราคาตามระเบียบที่แอดมินแก้ได้ แสดงที่มาทุกบรรทัด คิดส่วนต่างเมื่อใช้เกิน','ขั้น 2, 3b, 12',1],
+ ['สายอนุมัติ','ลำดับผู้อนุมัติตามประเภทผู้ขอ บันทึกผล ผู้อนุมัติ และเวลา','ขั้น 4–5',4],
+ ['เอกสาร','ออกใบเสนอราคา รับไฟล์ใบที่ลูกค้าเซ็น ใบแจ้งหนี้ และใบเสร็จ ผูกกับคำขอ','ขั้น 4, 6–9, 13',3],
+ ['เงินประกัน','เก็บ ยกเว้น หรือคืน พร้อมแนบสำเนาบัตรประชาชน','ขั้น 13',5],
+ ['แบบประเมิน','ส่งลิงก์หลังใช้ห้อง ให้คะแนนห้อง อุปกรณ์ และการบริการ','ขั้น 11',2],
+ ['รายงาน','จำนวนครั้งที่ใช้ รายได้ต่อเดือน ภายใน/ภายนอก คำขอที่ห้องไม่ว่าง และผลประเมิน','ขั้น 14',5]
+];
+document.getElementById('mods').innerHTML=mods.map(([a,b,c,k])=>`<div style="background:var(--s${k})"><b style="color:var(--c${k})">${esc(a)}</b><p>${esc(b)}</p><small style="color:var(--c${k})">${esc(c)}</small></div>`).join('');
+const roles=[
+ ['ผู้ขอใช้ภายใน','SSO มหาวิทยาลัย','ดูห้องและราคา ยื่นคำขอ ติดตามสถานะ ทำแบบประเมิน',0],
+ ['ผู้ขอใช้ภายนอก','บัญชีที่ลงทะเบียน หรือไม่มีบัญชี (?)','ดูห้องและราคา ยื่นคำขอ ยืนยันยอด รับใบแจ้งหนี้',0],
+ ['งานอาคาร (พี่อาม)','SSO','ยืนยันห้อง บันทึกการใช้จริง ดูตารางเตรียมห้อง',2],
+ ['ฝ่ายฝึกอบรม (พี่นุ่น)','SSO','ตรวจ/ปรับราคา บันทึกคำขอแทน ตั้งค่าห้องและกฎราคา ปิดงาน',3],
+ ['ผู้อนุมัติ','SSO','ดูคำขอพร้อมราคา อนุมัติหรือส่งกลับ',4],
+ ['การเงิน','SSO','รับเรื่อง แนบใบแจ้งหนี้และใบเสร็จ บันทึกการคืนเงินประกัน',5],
+ ['ผู้บริหาร','SSO','ดูรายงานและผลประเมิน',1]
+];
+document.getElementById('roles').innerHTML=roles.map(([a,b,c,k])=>`<tr><td><span class="pill" style="background:var(--s${k});color:var(--c${k})">${esc(a)}</span></td><td>${esc(b)}</td><td>${esc(c)}</td></tr>`).join('');
+}
+</script>
+</body>
+</html>

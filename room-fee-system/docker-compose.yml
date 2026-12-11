@@ -1,0 +1,76 @@
+# ระบบค่าบริการห้องประชุม — สภาพแวดล้อมสำหรับพัฒนา
+# เริ่มใช้งาน: docker compose up --build   แล้วเปิด http://localhost:3000
+name: room-fee-system
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app}
+      POSTGRES_DB: ${POSTGRES_DB:-roomfee}
+      TZ: Asia/Bangkok
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-app} -d ${POSTGRES_DB:-roomfee}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./api
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@db:5432/${POSTGRES_DB:-roomfee}
+      AUTH_MODE: ${AUTH_MODE:-dev}
+      PORT: 4000
+      UPLOAD_DIR: /app/uploads
+      CHOKIDAR_USEPOLLING: "true"  # ให้ tsx watch เห็นไฟล์ที่แก้จาก Windows
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      WEB_URL: http://localhost:3000
+      TZ: Asia/Bangkok
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./api:/app
+      - /app/node_modules          # ใช้ node_modules ใน container ไม่ใช่ของเครื่อง Windows
+      - uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: ./web
+    environment:
+      API_INTERNAL_URL: http://api:4000
+      WATCHPACK_POLLING: "true"    # ให้ hot reload ทำงานกับไฟล์ที่ mount จาก Windows
+      TZ: Asia/Bangkok
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./web:/app
+      - /app/node_modules
+      - /app/.next
+    depends_on:
+      - api
+
+  # ดูตารางในฐานข้อมูล: http://localhost:8081 (System: PostgreSQL, Server: db, User/Password/Database ตามด้านบน)
+  adminer:
+    image: adminer:latest
+    ports:
+      - "${ADMINER_PORT:-8081}:8080"
+    depends_on:
+      - db
+
+  # กล่องจดหมายจำลอง รับอีเมลแจ้งเตือนทั้งหมดของระบบ: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"
+
+volumes:
+  db-data:
+  uploads:

@@ -1,0 +1,13 @@
+# dependencies / build
+node_modules/
+.next/
+dist/
+uploads/
+.env
+*.log
+
+# Office lock files
+~$*
+
+# ทรานสคริปต์ดิบของการประชุมกับลูกค้า (repo เป็น public) — แชร์ในกลุ่มทีมแทน
+ทรานสคริปต์ประชุม_*.txt

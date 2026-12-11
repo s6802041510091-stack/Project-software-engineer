@@ -1,0 +1,413 @@
+// ฐานข้อมูลระบบค่าบริการห้องประชุม แปลงจาก ER Diagram (erd/index.html)
+// ชื่อฟิลด์ใช้ camelCase ตามธรรมเนียม Prisma ส่วนชื่อตารางใน PostgreSQL เป็น snake_case ตาม ERD
+// ฟิลด์ที่เพิ่มจาก ERD มีหมายเหตุ "เพิ่มจาก ERD" กำกับไว้
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum CustomerType {
+  INTERNAL
+  EXTERNAL
+}
+
+enum Role {
+  REQUESTER // ผู้ขอใช้ห้อง (ภายใน/ภายนอก)
+  BUILDING // งานอาคาร: ยืนยันห้อง บันทึกการใช้จริง
+  TRAINING // ฝ่ายฝึกอบรม: ตรวจราคา บันทึกคำขอแทน
+  APPROVER // ผู้อนุมัติตามสายงาน
+  FINANCE // การเงิน
+  EXECUTIVE // ผู้บริหาร: ดูรายงาน
+}
+
+enum RequestStatus {
+  DRAFT
+  SUBMITTED
+  REVIEWING
+  PENDING_APPROVAL
+  AWAITING_CUSTOMER
+  AWAITING_INVOICE
+  AWAITING_PAYMENT
+  PAID
+  USED
+  AWAITING_REFUND
+  CLOSED
+  ROOM_UNAVAILABLE
+  REJECTED
+  CANCELLED
+}
+
+enum Channel {
+  ONLINE
+  WALK_IN
+  MEMO
+}
+
+enum RoomType {
+  MEETING
+  TRAINING
+  LAB
+  DINING
+}
+
+enum LayoutType {
+  MEETING
+  CLASSROOM
+  THEATER
+  GROUP
+  BANQUET
+}
+
+enum RatePeriod {
+  HALF_DAY
+  FULL_DAY
+}
+
+enum ChargeType {
+  ROOM
+  OVERTIME
+  HOUSEKEEPING
+  CONTROLLER
+  ADDON
+  DINING
+  DEPOSIT
+  DISCOUNT
+}
+
+enum Decision {
+  PENDING
+  APPROVED
+  REJECTED
+  RETURNED
+}
+
+enum DepositStatus {
+  HELD
+  WAIVED
+  REFUNDED
+  DEDUCTED
+}
+
+// ---------- ผู้ใช้และหน่วยงาน ----------
+
+model Organization {
+  id       Int              @id @default(autoincrement())
+  name     String
+  orgType  CustomerType
+  taxId    String?
+  address  String?
+  users    User[]
+  requests BookingRequest[]
+
+  @@map("organization")
+}
+
+model User {
+  id               Int              @id @default(autoincrement())
+  orgId            Int?
+  org              Organization?    @relation(fields: [orgId], references: [id])
+  ssoId            String?          @unique // ว่าง = ผู้ใช้ภายนอก
+  fullName         String
+  email            String           @unique
+  phone            String?
+  role             Role
+  position         String? // เพิ่มจาก ERD: ตำแหน่งสำหรับจับคู่ขั้นอนุมัติ เช่น "ผู้อำนวยการ"
+  requests         BookingRequest[] @relation("Requester")
+  createdRequests  BookingRequest[] @relation("CreatedBy")
+  approvals        ApprovalStep[]
+  statusLogs       StatusLog[]
+  issuedInvoices   Invoice[]
+  verifiedReceipts Receipt[]
+
+  @@map("app_user")
+}
+
+// ---------- ห้องและกฎราคา ----------
+
+model Room {
+  id           Int           @id @default(autoincrement())
+  name         String
+  floor        Int
+  roomType     RoomType
+  parentRoomId Int? // ห้องย่อยชี้ไปห้องรวม เช่น ธารา -> ธารา+อัคนี
+  parent       Room?         @relation("RoomMerge", fields: [parentRoomId], references: [id])
+  children     Room[]        @relation("RoomMerge")
+  description  String?
+  photo        String?
+  isActive     Boolean       @default(true)
+  layouts      RoomLayout[]
+  rateRules    RateRule[]
+  items        RequestItem[]
+
+  @@map("room")
+}
+
+model RoomLayout {
+  id         Int           @id @default(autoincrement())
+  roomId     Int
+  room       Room          @relation(fields: [roomId], references: [id])
+  layoutType LayoutType
+  capacity   Int
+  photo      String?
+  items      RequestItem[]
+
+  @@unique([roomId, layoutType])
+  @@map("room_layout")
+}
+
+model Regulation {
+  id          Int        @id @default(autoincrement())
+  title       String
+  announcedAt DateTime?  @db.Date
+  file        String?
+  isTemporary Boolean    @default(false) // ยังไม่มีระเบียบจริง ใช้ราคาชั่วคราว
+  rateRules   RateRule[]
+
+  @@map("regulation")
+}
+
+model RateRule {
+  id              Int          @id @default(autoincrement())
+  roomId          Int
+  room            Room         @relation(fields: [roomId], references: [id])
+  regulationId    Int?
+  regulation      Regulation?  @relation(fields: [regulationId], references: [id])
+  customerType    CustomerType
+  period          RatePeriod
+  roomPrice       Decimal      @db.Decimal(10, 2)
+  overtimeRate    Decimal      @default(0) @db.Decimal(10, 2) // ค่าห้องต่อชั่วโมงนอกเวลา 08:00–16:00
+  housekeepingFee Decimal      @default(0) @db.Decimal(10, 2) // ค่าแม่บ้านต่อชั่วโมงนอกเวลา
+  controllerFee   Decimal      @default(0) @db.Decimal(10, 2) // ค่าผู้คุมห้องต่อชั่วโมงนอกเวลา
+  depositAmount   Decimal      @default(0) @db.Decimal(10, 2)
+  effectiveFrom   DateTime     @db.Date
+  effectiveTo     DateTime?    @db.Date
+  chargeLines     ChargeLine[]
+
+  @@index([roomId, customerType, period])
+  @@map("rate_rule")
+}
+
+model Addon {
+  id            Int            @id @default(autoincrement())
+  name          String
+  unit          String
+  priceInternal Decimal        @db.Decimal(10, 2)
+  priceExternal Decimal        @db.Decimal(10, 2)
+  isActive      Boolean        @default(true)
+  requests      RequestAddon[]
+
+  @@map("addon")
+}
+
+// ---------- คำขอใช้ห้อง ----------
+
+model BookingRequest {
+  id               Int              @id @default(autoincrement())
+  requestNo        String           @unique
+  requesterId      Int?
+  requester        User?            @relation("Requester", fields: [requesterId], references: [id])
+  orgId            Int
+  org              Organization     @relation(fields: [orgId], references: [id])
+  createdById      Int?
+  createdBy        User?            @relation("CreatedBy", fields: [createdById], references: [id])
+  channel          Channel          @default(ONLINE)
+  memoNo           String? // เลขหนังสือ e-สารบรรณ
+  eventName        String
+  attendees        Int
+  contactName      String? // เพิ่มจาก ERD: ผู้ติดต่อกรณีลูกค้าไม่มีบัญชี
+  contactPhone     String?
+  contactEmail     String?
+  note             String?
+  status           RequestStatus    @default(DRAFT)
+  isChargeable     Boolean          @default(true)
+  roomConfirmedAt  DateTime? // เพิ่มจาก ERD: งานอาคารยืนยันห้อง (ทำคู่ขนานกับการตรวจราคา)
+  priceCheckedAt   DateTime? // เพิ่มจาก ERD: ฝ่ายฝึกอบรมตรวจราคาแล้ว
+  legacyBookingRef String? // เลขการจองในระบบเดิม
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  items            RequestItem[]
+  addons           RequestAddon[]
+  chargeLines      ChargeLine[]
+  approvalSteps    ApprovalStep[]
+  statusLogs       StatusLog[]
+  quotations       Quotation[]
+  invoices         Invoice[]
+  deposit          Deposit?
+  surveyResponses  SurveyResponse[]
+
+  @@index([status])
+  @@map("booking_request")
+}
+
+model RequestItem {
+  id          Int            @id @default(autoincrement())
+  requestId   Int
+  request     BookingRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  roomId      Int
+  room        Room           @relation(fields: [roomId], references: [id])
+  layoutId    Int?
+  layout      RoomLayout?    @relation(fields: [layoutId], references: [id])
+  useDate     DateTime       @db.Date
+  startTime   String         @db.VarChar(5) // "HH:MM"
+  endTime     String         @db.VarChar(5)
+  actualStart String?        @db.VarChar(5)
+  actualEnd   String?        @db.VarChar(5)
+  chargeLines ChargeLine[]
+
+  @@index([roomId, useDate])
+  @@map("request_item")
+}
+
+model ChargeLine {
+  id           Int            @id @default(autoincrement())
+  requestId    Int
+  request      BookingRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  itemId       Int?
+  item         RequestItem?   @relation(fields: [itemId], references: [id], onDelete: SetNull)
+  ruleId       Int?
+  rule         RateRule?      @relation(fields: [ruleId], references: [id])
+  chargeType   ChargeType
+  description  String
+  qty          Decimal        @db.Decimal(10, 2)
+  unitPrice    Decimal        @db.Decimal(10, 2) // ราคา ณ ตอนคิด
+  amount       Decimal        @db.Decimal(12, 2)
+  isAdjustment Boolean        @default(false) // ส่วนต่างหลังใช้ห้องจริง
+  createdAt    DateTime       @default(now())
+
+  @@map("charge_line")
+}
+
+model RequestAddon {
+  requestId Int
+  request   BookingRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  addonId   Int
+  addon     Addon          @relation(fields: [addonId], references: [id])
+  qty       Int
+  unitPrice Decimal        @db.Decimal(10, 2)
+
+  @@id([requestId, addonId])
+  @@map("request_addon")
+}
+
+// ---------- อนุมัติและประวัติ ----------
+
+model ApprovalStep {
+  id           Int            @id @default(autoincrement())
+  requestId    Int
+  request      BookingRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  seq          Int
+  approverRole String // ตำแหน่ง เช่น "หัวหน้าสำนักงาน"
+  approverId   Int?
+  approver     User?          @relation(fields: [approverId], references: [id])
+  decision     Decision       @default(PENDING)
+  comment      String?
+  decidedAt    DateTime?
+
+  @@unique([requestId, seq])
+  @@map("approval_step")
+}
+
+model StatusLog {
+  id          Int            @id @default(autoincrement())
+  requestId   Int
+  request     BookingRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  fromStatus  RequestStatus?
+  toStatus    RequestStatus
+  changedById Int?
+  changedBy   User?          @relation(fields: [changedById], references: [id])
+  note        String?
+  changedAt   DateTime       @default(now())
+
+  @@map("status_log")
+}
+
+// ---------- เอกสารการเงิน ----------
+
+model Quotation {
+  id          Int            @id @default(autoincrement())
+  requestId   Int
+  request     BookingRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  quoteNo     String         @unique
+  version     Int            @default(1)
+  total       Decimal        @db.Decimal(12, 2)
+  issuedAt    DateTime       @default(now())
+  confirmedAt DateTime?
+  signedFile  String?
+
+  @@map("quotation")
+}
+
+model Invoice {
+  id               Int            @id @default(autoincrement())
+  requestId        Int
+  request          BookingRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  invoiceNo        String         @unique
+  amount           Decimal        @db.Decimal(12, 2)
+  file             String?
+  issuedById       Int?
+  issuedBy         User?          @relation(fields: [issuedById], references: [id])
+  issuedAt         DateTime       @default(now())
+  isSupplementary  Boolean        @default(false)
+  receipts         Receipt[]
+
+  @@map("invoice")
+}
+
+model Receipt {
+  id           Int      @id @default(autoincrement())
+  invoiceId    Int
+  invoice      Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  receiptNo    String   @unique
+  amount       Decimal  @db.Decimal(12, 2)
+  paidAt       DateTime
+  file         String?
+  verifiedById Int?
+  verifiedBy   User?    @relation(fields: [verifiedById], references: [id])
+
+  @@map("receipt")
+}
+
+model Deposit {
+  id           Int            @id @default(autoincrement())
+  requestId    Int            @unique
+  request      BookingRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  amount       Decimal        @db.Decimal(10, 2)
+  status       DepositStatus  @default(HELD)
+  waiverLetter String?
+  idCardCopy   String?
+  refundedAt   DateTime?
+
+  @@map("deposit")
+}
+
+// ---------- แบบประเมิน ----------
+
+model SurveyQuestion {
+  id           Int              @id @default(autoincrement())
+  category     String
+  questionText String
+  sortOrder    Int              @default(0)
+  isActive     Boolean          @default(true)
+  responses    SurveyResponse[]
+
+  @@map("survey_question")
+}
+
+model SurveyResponse {
+  id          Int            @id @default(autoincrement())
+  requestId   Int
+  request     BookingRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  questionId  Int
+  question    SurveyQuestion @relation(fields: [questionId], references: [id])
+  score       Int
+  comment     String?
+  submittedAt DateTime       @default(now())
+
+  @@unique([requestId, questionId])
+  @@map("survey_response")
+}

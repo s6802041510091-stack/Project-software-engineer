@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ER Diagram ระบบค่าบริการห้องประชุม</title>
+<meta name="claude:search" content="ร่าง ER Diagram ของระบบคำนวณค่าบริการห้องประชุมและบริหารรายได้ 19 ตาราง มีคำขอใช้ห้องเป็นศูนย์กลาง เชื่อมกับห้อง กฎราคา ผู้ใช้ สายอนุมัติ เอกสารการเงิน เงินประกัน และแบบประเมิน ใช้สัญลักษณ์ crow's foot พร้อมตารางค่า enum และเหตุผลการออกแบบ หน้าตาเป็นมิตร พื้นครีมอ่อน หัวตารางสีพาสเทลแยกกลุ่ม คล้าย database schema diagram">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600&family=IBM+Plex+Sans+Thai+Looped:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfaf6,#14161c);--ink:light-dark(#23262d,#eef0f4);--mute:light-dark(#646a73,#a6acb6);
+--rule:light-dark(#e7e3da,#2d313b);--card:light-dark(#ffffff,#1d2029);--alt:light-dark(#f4f1e9,#181b22);
+--line:light-dark(#6f757f,#9aa0aa);--key:light-dark(#b7791f,#f2c46b);
+--c0:light-dark(#2f6fe4,#80abff);--s0:light-dark(#eaf2ff,#1b2741);
+--c1:light-dark(#0f9f8f,#52d2c1);--s1:light-dark(#e2f6f2,#14302d);
+--c2:light-dark(#dd7f12,#ffb65e);--s2:light-dark(#fff2e0,#33281a);
+--c3:light-dark(#d4407f,#ff8fbe);--s3:light-dark(#ffebf3,#37202b);
+--c4:light-dark(#7656de,#b7a3ff);--s4:light-dark(#f1ecff,#272141);
+--c5:light-dark(#1f9657,#72d79c);--s5:light-dark(#e7f6ed,#173024);
+--c6:light-dark(#23262d,#eef0f4);--s6:light-dark(#23262d,#eef0f4);--note:light-dark(#fff5d1,#332f19)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans Thai Looped",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin-inline:auto}
+h1,h2{font-family:Prompt,"IBM Plex Sans Thai Looped",sans-serif;font-weight:600;line-height:1.2;margin:0 0 .4em}
+h1{font-size:clamp(32px,4.6vw,48px)}
+h2{font-size:clamp(23px,3vw,30px);margin-top:.2em}
+p{max-width:70ch;margin:.4em 0 .9em}
+.lead{font-size:18px;max-width:64ch}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:.9em}
+.draft{display:inline-block;background:var(--note);border-radius:999px;padding:4px 14px;font-size:14px;margin-bottom:16px}
+.scroll{overflow-x:auto}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px;margin:24px 0 0}
+.keys div{border-radius:18px;padding:18px 20px}
+.keys b{display:block;font-family:Prompt,sans-serif;font-weight:600;font-size:18px;margin-bottom:4px}
+.keys span{font-size:15px}
+figure{margin:18px 0 8px}
+.sheet{background:var(--card);border:1px solid var(--rule);border-radius:20px;padding:14px}
+figcaption{font-size:14px;color:var(--mute);margin-top:10px;max-width:90ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{border-radius:999px;padding:3px 12px;font-size:14px;font-weight:600}
+svg{display:block;height:auto;font-family:"IBM Plex Sans Thai Looped",sans-serif}
+#erd{min-width:1200px;width:100%}
+.tn{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:13px;font-weight:600}
+.th{font-size:12px}
+.an{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:12px;fill:var(--ink)}
+.ak{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:10px;font-weight:600}
+.nt{font-size:11.5px;fill:var(--mute)}
+.ed{fill:none;stroke:var(--line);stroke-width:1.5;stroke-linejoin:round}
+.mk{fill:none;stroke:var(--line);stroke-width:1.5}
+.mk.c{fill:var(--card)}
+.rl{font-size:12px;font-weight:700;fill:var(--mute);paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round}
+.tablebox{background:var(--card);border:1px solid var(--rule);border-radius:18px;padding:6px 16px;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:11px 10px;border-bottom:1px solid var(--rule)}
+tr:last-child td{border-bottom:0}
+th{font-size:14px;color:var(--mute);font-weight:600}
+td:first-child{white-space:nowrap}
+.vals{display:flex;flex-wrap:wrap;gap:6px}
+.vals span{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-size:12.5px;background:var(--alt);border-radius:8px;padding:2px 8px}
+.q{color:var(--mute)}
+ol.open{list-style:none;padding:0;max-width:90ch;counter-reset:q}
+ol.open li{counter-increment:q;position:relative;background:var(--card);border:1px solid var(--rule);border-radius:16px;padding:12px 16px 12px 58px;margin:10px 0}
+ol.open li::before{content:counter(q);position:absolute;left:16px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--c4);color:var(--card);font-weight:700;font-size:14px;display:grid;place-items:center}
+.alt-band{background:var(--alt)}
+footer{font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack tr:last-child{border-bottom:0}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-weight:400}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+<span class="draft">ร่างออกแบบจาก requirement และ workflow · ยังไม่ได้ยืนยันกับลูกค้า</span>
+<h1>ER Diagram ระบบค่าบริการห้องประชุม</h1>
+<p class="lead">19 ตาราง มี <code>BOOKING_REQUEST</code> (คำขอใช้ห้อง) เป็นศูนย์กลาง ด้านซ้ายคือห้องและกฎราคาที่ใช้คิดเงิน ด้านขวาคือสายอนุมัติ เอกสารการเงิน และเงินประกัน ที่เกิดขึ้นกับคำขอแต่ละใบ</p>
+<div class="keys">
+<div style="background:var(--s0)"><b style="color:var(--c0)">แยกรายวัน รายห้อง</b><span><code>REQUEST_ITEM</code> หนึ่งแถวต่อหนึ่งห้องต่อหนึ่งวัน จึงคิดเงินตามวันที่ใช้จริง และเก็บเวลาที่ใช้จริงไว้คิดส่วนต่างได้</span></div>
+<div style="background:var(--s1)"><b style="color:var(--c1)">ราคามีที่มาทุกบรรทัด</b><span><code>CHARGE_LINE</code> อ้างกฎที่ใช้คิด และจำราคา ณ ตอนคิดไว้ ถ้าประกาศราคาเปลี่ยน ใบเก่าก็ไม่เพี้ยน</span></div>
+<div style="background:var(--s2)"><b style="color:var(--c2)">ห้องรวมได้ ราคาเปลี่ยนได้</b><span><code>parent_room_id</code> รองรับห้องธารา+อัคนี ส่วน <code>RATE_RULE</code> ผูกกับประกาศและช่วงวันที่มีผล</span></div>
+<div style="background:var(--s4)"><b style="color:var(--c4)">ไม่มีคำขอหาย</b><span><code>STATUS_LOG</code> เก็บทุกการเปลี่ยนสถานะ รวมคำขอที่ห้องไม่ว่าง ใช้ทำรายงานผู้บริหารและตรวจย้อนหลังได้</span></div>
+</div>
+</div></header>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>คำขอหนึ่งใบเชื่อมทุกอย่างที่ต้องใช้คิดเงินและปิดงาน</h2>
+<p>เส้นลากจากคีย์หลักของตารางแม่ไปยังคีย์นอกของตารางลูก ปลายเส้นบอกจำนวนตามสัญลักษณ์ crow's foot ที่มุมขวาบน</p>
+<figure>
+<div class="sheet scroll"><svg id="erd" viewBox="0 0 1580 1190" role="img" aria-label="ER Diagram: BOOKING_REQUEST อยู่กลาง มีหลาย REQUEST_ITEM, REQUEST_ADDON, CHARGE_LINE, APPROVAL_STEP, STATUS_LOG, QUOTATION, INVOICE, SURVEY_RESPONSE และมี DEPOSIT ได้ไม่เกินหนึ่ง ROOM มีหลาย ROOM_LAYOUT และ RATE_RULE และรวมห้องได้ REGULATION มีหลาย RATE_RULE ORGANIZATION มีหลาย USER และหลายคำขอ USER เป็นผู้ขอและผู้อนุมัติ INVOICE มีหลาย RECEIPT SURVEY_QUESTION มีหลายคำตอบ"></svg></div>
+<figcaption>เส้นที่ลากถึง <code>USER</code> มีเฉพาะผู้ขอกับผู้อนุมัติ ส่วนคีย์นอกอื่นที่ชี้ไป <code>USER</code> (<code>created_by</code>, <code>changed_by</code>, <code>issued_by</code>, <code>verified_by</code>) ระบุไว้ในแถวของตารางนั้นแทนการลากเส้น เพื่อให้แผนภาพอ่านง่าย</figcaption>
+</figure>
+<div class="chips">
+<span class="chip" style="background:var(--s2);color:var(--c2)">ห้องและอุปกรณ์</span>
+<span class="chip" style="background:var(--s1);color:var(--c1)">กฎราคาและการคิดเงิน</span>
+<span class="chip" style="background:var(--s0);color:var(--c0)">ผู้ใช้และหน่วยงาน</span>
+<span class="chip" style="background:var(--ink);color:var(--bg)">คำขอใช้ห้อง</span>
+<span class="chip" style="background:var(--s4);color:var(--c4)">อนุมัติและประวัติ</span>
+<span class="chip" style="background:var(--s5);color:var(--c5)">เอกสารการเงิน</span>
+<span class="chip" style="background:var(--s3);color:var(--c3)">แบบประเมิน</span>
+</div>
+</div></section>
+
+<section class="band alt-band"><div class="wrap">
+<h2>ค่า enum ที่ทีมต้องใช้ตรงกัน</h2>
+<p>คอลัมน์เหล่านี้เก็บค่าจากชุดที่กำหนดไว้ ทำเป็น enum หรือตาราง lookup ก็ได้ ค่าของ <code>status</code> ตรงกับแผนภาพสถานะในหน้า Workflow</p>
+<div class="tablebox">
+<table class="stack">
+<thead><tr><th>คอลัมน์</th><th>ค่าที่ใช้ได้</th></tr></thead>
+<tbody id="enums"></tbody>
+</table>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>ต้องยืนยัน 5 ข้อ เพราะกระทบโครงสร้างตาราง</h2>
+<ol class="open">
+<li><b>โครงสร้างอัตราค่าห้อง</b> คิดเป็นครึ่งวัน/เต็มวัน หรือรายชั่วโมง — ตัดสินว่า <code>RATE_RULE.period</code> กับ <code>CHARGE_LINE.qty</code> มีหน่วยอะไร</li>
+<li><b>หนึ่งคนมีหลายบทบาทได้ไหม</b> เช่น พี่นุ่นเป็นทั้งฝ่ายฝึกอบรมและผู้อนุมัติบางขั้น ถ้าได้ ต้องแยก <code>USER.role</code> ออกเป็นตาราง <code>USER_ROLE</code></li>
+<li><b>ลูกค้าภายนอกต้องมีบัญชีไหม</b> ถ้าไม่ต้อง <code>requester_id</code> จะว่างได้ และต้องเพิ่มชื่อ เบอร์ และอีเมลผู้ติดต่อไว้ใน <code>BOOKING_REQUEST</code></li>
+<li><b>ใช้ตารางห้องของระบบพี่ตองหรือไม่</b> ถ้าใช้ร่วม <code>ROOM</code> อาจเป็นตารางเดิม และระบบนี้เก็บแค่ส่วนขยาย (รูปแบบการจัด ราคา)</li>
+<li><b>ใบแจ้งหนี้และใบเสร็จ</b> ถ้าระบบต้องสร้างเอกสารเอง <code>INVOICE</code> ต้องมีรายการย่อยแยก ไม่ใช่แค่ยอดรวมกับไฟล์แนบ</li>
+</ol>
+</div></section>
+
+<footer class="band" style="padding-top:20px"><div class="wrap">ที่มา: สรุปการประชุมเก็บความต้องการกับฝ่ายฝึกอบรม อุทยานเทคโนโลยี มจพ. และหน้า Workflow ของทีม · ชื่อตาราง คอลัมน์ และ enum เป็นข้อเสนอของทีม</div></footer>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const W=250, COLX=[40,356,672,988,1304], HD=36, RH=21;
+/* [key, name, note]  key: P = PK, F = FK, PF = PK+FK */
+const T={
+ layout:{c:1,y:20,g:2,t:'ROOM_LAYOUT',th:'รูปแบบการจัดห้อง',r:[['P','layout_id'],['F','room_id'],['','layout_type','รูปแบบการจัด'],['','capacity','จำนวนคน'],['','photo']]},
+ org:{c:2,y:20,g:0,t:'ORGANIZATION',th:'หน่วยงาน',r:[['P','org_id'],['','name'],['','org_type','ภายใน/ภายนอก'],['','tax_id'],['','address','ใช้ออกเอกสาร']]},
+ user:{c:3,y:20,g:0,t:'USER',th:'ผู้ใช้',r:[['P','user_id'],['F','org_id'],['','sso_id','ว่าง = ภายนอก'],['','full_name'],['','email, phone'],['','role','6 บทบาท']]},
+ room:{c:0,y:250,g:2,t:'ROOM',th:'ห้อง',r:[['P','room_id'],['','name','ปฐพี, วายุ…'],['','floor'],['','room_type','ประชุม/แล็บ/เลี้ยง'],['F','parent_room_id','ห้องรวม'],['','photo'],['','is_active']]},
+ rule:{c:0,y:491,g:1,t:'RATE_RULE',th:'กฎราคา',r:[['P','rule_id'],['F','room_id'],['F','regulation_id'],['','customer_type','ภายใน/ภายนอก'],['','period','ครึ่งวัน/เต็มวัน'],['','room_price'],['','overtime_rate','นอก 08–16'],['','housekeeping_fee','แม่บ้าน'],['','controller_fee','ผู้คุมห้อง'],['','deposit_amount'],['','effective_from/to']]},
+ reg:{c:0,y:816,g:1,t:'REGULATION',th:'ประกาศ/ระเบียบ',r:[['P','regulation_id'],['','title'],['','announced_at'],['','file'],['','is_temporary','ยังไม่มีระเบียบ']]},
+ addon:{c:0,y:993,g:2,t:'ADDON',th:'บริการเสริม',r:[['P','addon_id'],['','name','จอ LED, ตากล้อง'],['','unit'],['','price_internal'],['','price_external']]},
+ item:{c:1,y:250,g:6,t:'REQUEST_ITEM',th:'ห้อง × วันที่ใช้',r:[['P','item_id'],['F','request_id'],['F','room_id'],['F','layout_id'],['','use_date','วันที่ใช้จริง'],['','start/end_time','ที่ขอ'],['','actual_start/end','ใช้จริง']]},
+ charge:{c:1,y:491,g:1,t:'CHARGE_LINE',th:'รายการคิดเงิน',r:[['P','line_id'],['F','request_id'],['F','item_id','ถ้ามี'],['F','rule_id','กฎที่ใช้'],['','charge_type','ห้อง/OT/แม่บ้าน…'],['','description'],['','qty, unit_price','ราคา ณ ตอนคิด'],['','amount'],['','is_adjustment','ส่วนต่าง']]},
+ ra:{c:1,y:993,g:6,t:'REQUEST_ADDON',th:'บริการเสริมที่ขอ',r:[['PF','request_id'],['PF','addon_id'],['','qty'],['','unit_price']]},
+ br:{c:2,y:250,g:6,t:'BOOKING_REQUEST',th:'คำขอใช้ห้อง',r:[['P','request_id'],['','request_no'],['F','requester_id','→ USER'],['F','org_id'],['F','created_by','บันทึกแทน → USER'],['','channel','ออนไลน์/walk-in/บันทึก'],['','memo_no','เลข e-สารบรรณ'],['','event_name, attendees'],['','status','14 ค่า'],['','is_chargeable','เก็บเงินไหม'],['','legacy_booking_ref','ระบบพี่ตอง'],['','created_at']]},
+ log:{c:2,y:600,g:4,t:'STATUS_LOG',th:'ประวัติสถานะ',r:[['P','log_id'],['F','request_id'],['','from_status, to_status'],['F','changed_by','→ USER'],['','changed_at']]},
+ resp:{c:2,y:777,g:3,t:'SURVEY_RESPONSE',th:'คำตอบประเมิน',r:[['P','response_id'],['F','request_id'],['F','question_id'],['','score','1–5'],['','comment'],['','submitted_at']]},
+ q:{c:2,y:997,g:3,t:'SURVEY_QUESTION',th:'คำถามประเมิน',r:[['P','question_id'],['','category','ห้อง/อุปกรณ์/บริการ'],['','question_text'],['','is_active']]},
+ ap:{c:3,y:250,g:4,t:'APPROVAL_STEP',th:'ขั้นอนุมัติ',r:[['P','step_id'],['F','request_id'],['','seq','ลำดับ'],['','approver_role','ตำแหน่ง'],['F','approver_id','→ USER'],['','decision','ผลพิจารณา'],['','comment'],['','decided_at']]},
+ quot:{c:3,y:490,g:5,t:'QUOTATION',th:'ใบเสนอราคา',r:[['P','quotation_id'],['F','request_id'],['','quote_no, version'],['','total'],['','issued_at'],['','confirmed_at','ลูกค้าเซ็น'],['','signed_file']]},
+ inv:{c:3,y:709,g:5,t:'INVOICE',th:'ใบแจ้งหนี้',r:[['P','invoice_id'],['F','request_id'],['','invoice_no'],['','amount'],['','file','จากการเงิน'],['F','issued_by','→ USER'],['','issued_at'],['','is_supplementary','ใบเพิ่มเติม']]},
+ dep:{c:3,y:949,g:5,t:'DEPOSIT',th:'เงินประกัน',r:[['P','deposit_id'],['F','request_id','unique'],['','amount','5,000 บาท'],['','status','เก็บ/ยกเว้น/คืน'],['','waiver_letter','หนังสือแทน'],['','id_card_copy','สำเนาบัตร'],['','refunded_at']]},
+ rec:{c:4,y:709,g:5,t:'RECEIPT',th:'ใบเสร็จ',r:[['P','receipt_id'],['F','invoice_id'],['','receipt_no'],['','amount, paid_at'],['','file'],['F','verified_by','พี่นุ่นตรวจ']]}
+};
+const X=k=>COLX[T[k].c], R=k=>X(k)+W, Y=k=>T[k].y, H=k=>HD+T[k].r.length*RH+8, B=k=>Y(k)+H(k), ry=(k,i)=>Y(k)+HD+i*RH+11;
+const gap=c=>COLX[c]+W+33;
+
+/* cardinality marks: p0 = point on the box edge, p1 = next point on the line */
+const mark=(p0,p1,type)=>{
+  const dx=p1[0]-p0[0],dy=p1[1]-p0[1],L=Math.hypot(dx,dy)||1,u=[dx/L,dy/L],n=[-u[1],u[0]];
+  const at=d=>[p0[0]+u[0]*d,p0[1]+u[1]*d];
+  const tick=d=>{const c=at(d);return `<line class="mk" x1="${c[0]+n[0]*7}" y1="${c[1]+n[1]*7}" x2="${c[0]-n[0]*7}" y2="${c[1]-n[1]*7}"/>`};
+  const circ=d=>{const c=at(d);return `<circle class="mk c" cx="${c[0]}" cy="${c[1]}" r="5"/>`};
+  const crow=()=>{const t=at(14);return [[n[0]*8,n[1]*8],[0,0],[-n[0]*8,-n[1]*8]].map(o=>`<line class="mk" x1="${t[0]}" y1="${t[1]}" x2="${p0[0]+o[0]}" y2="${p0[1]+o[1]}"/>`).join('')};
+  if(type==='1')return tick(8)+tick(14);
+  if(type==='0N')return crow()+circ(21);
+  if(type==='1N')return crow()+tick(19);
+  if(type==='01')return tick(9)+circ(18);
+  return '';
+};
+const rel=(pts,a='1',b='0N',lab)=>{
+  const n=pts.length;
+  return `<path class="ed" d="M${pts.map(p=>p.join(',')).join('L')}"/>`+mark(pts[0],pts[1],a)+mark(pts[n-1],pts[n-2],b)+
+    (lab?`<text class="rl" x="${lab[0]}" y="${lab[1]}" text-anchor="${lab[3]||'start'}">${esc(lab[2])}</text>`:'');
+};
+const gAB=gap(0),gBC=gap(1),gCD=gap(2),gDE=gap(3);
+const busL=(k,i)=>rel([[X('br'),ry('br',0)],[gBC,ry('br',0)],[gBC,ry(k,i)],[R(k),ry(k,i)]],'1',k==='item'?'1N':'0N');
+const busR=(k,i,t='0N')=>rel([[R('br'),ry('br',0)],[gCD,ry('br',0)],[gCD,ry(k,i)],[k==='resp'?R(k):X(k),ry(k,i)]],'1',t);
+let s='';
+s+=rel([[X('room')+215,Y('room')],[X('room')+215,ry('layout',1)],[X('layout'),ry('layout',1)]],'1','0N',[X('room')+222,ry('layout',1)-8,'จัดได้หลายแบบ']);
+s+=rel([[X('layout')+125,B('layout')],[X('layout')+125,Y('item')]]);
+s+=rel([[R('room'),ry('room',0)],[gAB-8,ry('room',0)],[gAB-8,ry('item',2)],[X('item'),ry('item',2)]]);
+s+=rel([[X('room')+60,B('room')],[X('room')+60,Y('rule')]]);
+s+=rel([[X('reg')+60,Y('reg')],[X('reg')+60,B('rule')]]);
+s+=rel([[R('rule'),ry('rule',0)],[gAB-8,ry('rule',0)],[gAB-8,ry('charge',3)],[X('charge'),ry('charge',3)]]);
+s+=rel([[R('addon'),ry('addon',0)],[gAB-8,ry('addon',0)],[gAB-8,ry('ra',1)],[X('ra'),ry('ra',1)]]);
+s+=rel([[X('room'),ry('room',0)],[X('room')-30,ry('room',0)],[X('room')-30,ry('room',4)],[X('room'),ry('room',4)]]);
+s+=rel([[R('org'),ry('org',0)],[gCD,ry('org',0)],[gCD,ry('user',1)],[X('user'),ry('user',1)]]);
+s+=rel([[X('org')+60,B('org')],[X('org')+60,Y('br')]]);
+s+=rel([[X('user')+60,B('user')],[X('user')+60,Y('br')-26],[X('br')+190,Y('br')-26],[X('br')+190,Y('br')]],'1','0N',[X('user')+40,Y('br')-32,'ผู้ขอ','end']);
+s+=rel([[X('user')+185,B('user')],[X('user')+185,Y('ap')]],'1','0N',[X('user')+193,B('user')+36,'ผู้อนุมัติ']);
+s+=rel([[X('br')+90,B('br')],[X('br')+90,Y('log')]]);
+s+=rel([[X('q')+90,Y('q')],[X('q')+90,B('resp')]]);
+s+=busL('item',1)+busL('charge',1)+busL('ra',0);
+s+=busR('ap',1)+busR('quot',1)+busR('inv',1)+busR('dep',1,'01')+busR('resp',1);
+s+=rel([[R('inv'),ry('inv',0)],[gDE,ry('inv',0)],[gDE,ry('rec',1)],[X('rec'),ry('rec',1)]]);
+
+/* tables */
+for(const k in T){
+  const t=T[k],x=X(k),y=Y(k),h=H(k),core=t.g===6;
+  const hf=core?'var(--ink)':`var(--s${t.g})`, hc=core?'var(--bg)':`var(--c${t.g})`, bc=core?'var(--ink)':`var(--c${t.g})`;
+  s+=`<rect x="${x}" y="${y}" width="${W}" height="${h}" rx="12" style="fill:var(--card);stroke:${bc};stroke-width:2"/>`+
+     `<path d="M${x+1},${y+HD}V${y+12}Q${x+1},${y+1} ${x+12},${y+1}H${x+W-12}Q${x+W-1},${y+1} ${x+W-1},${y+12}V${y+HD}Z" style="fill:${hf}"/>`+
+     `<line x1="${x}" y1="${y+HD}" x2="${x+W}" y2="${y+HD}" style="stroke:${bc};stroke-width:1.5"/>`+
+     `<text class="tn" x="${x+12}" y="${y+23}" style="fill:${hc}">${esc(t.t)}</text>`+
+     `<text class="th" x="${x+W-12}" y="${y+23}" text-anchor="end" style="fill:${hc};opacity:.85">${esc(t.th)}</text>`;
+  t.r.forEach(([kk,nm,nt],i)=>{
+    const yy=ry(k,i);
+    if(kk){const lab=kk==='PF'?'PK FK':kk==='P'?'PK':'FK';const col=kk==='F'?'var(--mute)':'var(--key)';
+      s+=`<text class="ak" x="${x+10}" y="${yy+4}" style="fill:${col}">${lab}</text>`;}
+    s+=`<text class="an" x="${x+(kk==='PF'?50:36)}" y="${yy+4}" ${kk&&kk!=='F'?'style="font-weight:600"':''}>${esc(nm)}</text>`;
+    if(nt) s+=`<text class="nt" x="${x+W-10}" y="${yy+4}" text-anchor="end">${esc(nt)}</text>`;
+  });
+}
+
+/* notation key */
+const lx=1300,ly=20;
+s+=`<rect x="${lx}" y="${ly}" width="254" height="176" rx="12" style="fill:var(--alt)"/>`+
+   `<text class="tn" x="${lx+14}" y="${ly+26}" style="fill:var(--ink)">สัญลักษณ์ปลายเส้น</text>`;
+[['1','หนึ่งเดียว (ฝั่งตารางแม่)'],['0N','ศูนย์ถึงหลายแถว'],['1N','อย่างน้อยหนึ่งแถว'],['01','ศูนย์หรือหนึ่งแถว']].forEach(([t,l],i)=>{
+  const yy=ly+54+i*30;
+  s+=`<line class="ed" x1="${lx+14}" y1="${yy}" x2="${lx+70}" y2="${yy}"/>`+mark([lx+70,yy],[lx+14,yy],t)+`<text class="nt" x="${lx+84}" y="${yy+4}" style="fill:var(--ink)">${esc(l)}</text>`;
+});
+document.getElementById('erd').innerHTML=s;
+
+/* enums */
+const enums=[
+ ['BOOKING_REQUEST.status','DRAFT SUBMITTED REVIEWING PENDING_APPROVAL AWAITING_CUSTOMER AWAITING_INVOICE AWAITING_PAYMENT PAID USED AWAITING_REFUND CLOSED ROOM_UNAVAILABLE REJECTED CANCELLED'],
+ ['BOOKING_REQUEST.channel','ONLINE WALK_IN MEMO'],
+ ['org_type, customer_type','INTERNAL EXTERNAL'],
+ ['USER.role','REQUESTER BUILDING TRAINING APPROVER FINANCE EXECUTIVE'],
+ ['ROOM_LAYOUT.layout_type','MEETING CLASSROOM THEATER GROUP BANQUET'],
+ ['RATE_RULE.period','HALF_DAY FULL_DAY (?)'],
+ ['CHARGE_LINE.charge_type','ROOM OVERTIME HOUSEKEEPING CONTROLLER ADDON DINING DEPOSIT DISCOUNT'],
+ ['APPROVAL_STEP.decision','PENDING APPROVED REJECTED RETURNED'],
+ ['DEPOSIT.status','HELD WAIVED REFUNDED DEDUCTED']
+];
+document.getElementById('enums').innerHTML=enums.map(([a,b])=>`<tr><td><code>${esc(a)}</code></td><td><div class="vals">${b.split(' ').map(v=>`<span>${esc(v)}</span>`).join('')}</div></td></tr>`).join('');
+}
+</script>
+</body>
+</html>
