@@ -1,0 +1,61 @@
+body.roomly-signed-out{background:#eef5ff}.roomly-signed-out>header.top,.roomly-signed-out>main#top,.roomly-signed-out>footer#about{display:none!important}
+.roomly-auth[hidden],.roomly-auth [hidden],#roomlyAccountName[hidden],#roomlyLogout[hidden],#role[hidden]{display:none!important}
+.roomly-auth{min-height:100svh;display:grid;place-items:center;padding:clamp(15px,4vw,45px);background:radial-gradient(ellipse at 10% 0%,#d1e5ff,transparent 50%),radial-gradient(ellipse at 100% 100%,#e0f2ff,transparent 55%),#eff5fe;color:#122748}
+.roomly-auth-card{width:min(100%,960px);display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr);background:#fff;border:1px solid #d5e5fa;border-radius:24px;overflow:hidden;box-shadow:0 26px 68px #22559126}
+.roomly-auth-brand{overflow:hidden;isolation:isolate;position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:45px;min-height:470px;padding:42px;color:#fff;background:linear-gradient(145deg,#0c3c98 5%,#1e62c9 57%,#287dcc)}
+.roomly-auth-brand::before,.roomly-auth-brand::after{content:"";position:absolute;border:1px solid #dcebff3b;border-radius:50%;width:325px;height:325px;z-index:-1;right:-124px;top:-127px;box-shadow:0 0 0 35px #e5f5ff14,0 0 0 76px #e5f5ff0c}
+.roomly-auth-brand::after{width:300px;height:300px;left:-154px;top:auto;bottom:-171px;right:auto}
+.roomly-auth-lockup{font-size:1.45rem;font-weight:800;display:flex;align-items:center;gap:12px}
+.roomly-auth-mark{width:44px;height:44px;display:grid;place-items:center;background:#ffffff22;border:1px solid #ffffff60;border-radius:13px;font-size:1.7rem}
+.roomly-auth-intro{margin:auto 0 20px}.roomly-auth-intro h2{margin:.4rem 0 .85rem;font-size:clamp(2.05rem,4vw,3.15rem);line-height:1.16}.roomly-auth-intro p{margin:0;color:#edf7ff;line-height:1.55}
+.roomly-auth-main{padding:clamp(23px,4.8vw,52px);align-self:center}.roomly-auth-switch{display:flex;padding:4px;background:#eef4fe;gap:4px;border-radius:12px}.roomly-auth-switch button{font:inherit;color:#355983;background:transparent;padding:8px 12px;border:0;border-radius:8px;flex:1;cursor:pointer;font-weight:650}.roomly-auth-switch button[aria-pressed="true"]{background:white;color:#174da8;box-shadow:0 1px 5px #20467724}
+.roomly-auth-main h1{font-size:clamp(1.38rem,3vw,1.9rem);margin:20px 0 3px}.roomly-auth-main p{margin:0 0 14px;color:#4e6280}.roomly-auth-main .roomly-auth-feedback{font-size:.88rem;background:#eaf4ff;color:#18427c;border-radius:8px;padding:9px 12px}.roomly-auth-main .roomly-auth-feedback.error{background:#fff0ef;color:#932b24}
+.roomly-auth-form{display:grid;gap:9px}.roomly-auth-form label{font-size:.88rem;font-weight:680;color:#233c59}.roomly-auth-form label input,.roomly-auth-form label select{margin-top:5px}.roomly-auth-form input,.roomly-auth-form select{width:100%;border:1px solid #bfcee2;padding:9px 11px;border-radius:9px;background:white;font:inherit;color:#173153}.roomly-auth input:focus,.roomly-auth select:focus,.roomly-auth button:focus-visible{outline:2px solid #2778e2;outline-offset:2px}
+.roomly-auth-password{position:relative}.roomly-auth-password input{padding-right:75px}.roomly-auth-password button{position:absolute;right:4px;top:3px;bottom:3px;border:0;background:white;color:#255db5;padding:0 8px;border-radius:6px;cursor:pointer;font:inherit;font-size:.83rem}
+.roomly-auth-submit{padding:10px;border-radius:9px;border:0;background:#175ac1;color:white;font:inherit;font-weight:740;cursor:pointer;margin-top:5px}.roomly-auth-submit:hover{background:#0f459d}.roomly-auth-submit:disabled{opacity:.6;cursor:wait}
+.roomly-auth-demo{display:grid;justify-items:center;gap:3px;padding-top:15px;margin-top:17px;border-top:1px solid #e5edf9;text-align:center}.roomly-auth-demo button{font:inherit;border:0;background:none;color:#2559a7;cursor:pointer;text-decoration:underline;text-underline-offset:2px}.roomly-auth-demo small{color:#546986}
+#roomlyLogout{border:1px solid #c8d9f0;border-radius:8px;padding:6px 9px;background:white;color:#2359a9;font:inherit;font-size:.8rem;cursor:pointer}#roomlyAccountName{max-width:115px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;font-size:.82rem}
+@media(max-width:640px){.roomly-auth-card{grid-template-columns:1fr;border-radius:18px}.roomly-auth-brand{min-height:0;gap:18px;padding:21px 24px}.roomly-auth-intro{margin:0}.roomly-auth-intro h2{font-size:1.58rem;margin:2px 0 5px}.roomly-auth-intro h2 br{display:none}.roomly-auth-intro p{font-size:.86rem}.roomly-auth-main{padding:22px}.roomly-auth-card:has(#roomlyRegister:not([hidden])) .roomly-auth-intro{display:none}}
+
+.roomly-coordinator {width:min(670px,calc(100% - 24px));max-height:calc(100dvh - 28px);padding:0;border:1px solid #cbdcf4;border-radius:19px;background:#fff;color:#173153;box-shadow:0 20px 70px #12274855}
+.roomly-coordinator::backdrop{background:#0b234c99}
+.roomly-coordinator [hidden]{display:none!important}
+.roomly-coordinator-header{padding:20px 25px 16px;border-bottom:1px solid #e2ecfb;background:#f1f7ff}
+.roomly-coordinator-header h2,.roomly-coordinator-header p{margin:0}.roomly-coordinator-header p{margin-top:4px;color:#49617d}
+.roomly-coordinator-form{padding:18px 25px 22px}
+.roomly-coordinator-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;min-width:0}
+.roomly-coordinator-wide{grid-column:1/-1}
+.roomly-coordinator label{font-size:.89rem;font-weight:650;min-width:0}
+.roomly-coordinator input:not([type="radio"]){display:block;width:100%;margin-top:4px;border:1px solid #becfe4;border-radius:8px;padding:8px 10px;color:inherit;font:inherit}
+.roomly-coordinator :focus-visible{outline:2px solid #2778e2;outline-offset:2px}
+.roomly-coordinator-actions{display:flex;justify-content:flex-end;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.roomly-coordinator-actions button{margin:0}.roomly-coordinator-actions button[type="button"]{font:inherit;background:#fff;color:#2259a6;border:1px solid #cbdcf4;border-radius:9px;padding:9px;cursor:pointer}
+#roomlyCoordinatorFeedback{background:#fff0ef;color:#932b24;padding:8px 10px;border-radius:8px;margin:0 0 10px}
+@media(max-width:480px){.roomly-coordinator-header,.roomly-coordinator-form{padding:14px}.roomly-coordinator-grid{grid-template-columns:1fr}}
+
+.roomly-coordinator-name{border:0;padding:0;margin:0;min-width:0}.roomly-coordinator-name legend{font-weight:700;padding:0;margin-bottom:5px}
+.roomly-coordinator-name-fields{display:grid;grid-template-columns:minmax(105px,.7fr) minmax(0,1fr) minmax(0,1fr);gap:12px}
+.roomly-coordinator-name-fields select{display:block;width:100%;margin-top:4px;padding:8px 10px;border:1px solid #becfe4;border-radius:8px;font:inherit;color:inherit;background:#fff}
+@media(max-width:480px){.roomly-coordinator-name-fields{grid-template-columns:1fr 1fr}.roomly-coordinator-name-fields label:first-child{grid-column:1/-1}}
+
+#roomlyProfileButton[hidden],#roleAvatar[hidden],#roleName[hidden]{display:none!important}
+#roomlyProfileButton{display:inline-flex;align-items:center;gap:7px;max-width:min(220px,42vw);border:1px solid transparent;border-radius:24px;padding:3px 8px 3px 3px;background:transparent;color:#173153;cursor:pointer;font:inherit}
+#roomlyProfileButton:hover,#roomlyProfileButton:focus-visible{background:#eef5ff;border-color:#cbdcf4}
+#roomlyProfileIcon.avatar{flex:none;background:#dcecff;color:#174da8}#roomlyAccountName{max-width:165px}
+.roomly-coordinator input[readonly],.roomly-coordinator select:disabled{background:#f6f9ff;opacity:1}
+#roomlyCoordinatorFeedback:not(.error),#roomlyProfileEdit{background:#e9f3ff;color:#174da8}
+
+#roomlyManageRoles{margin-inline-end:auto;background:#e9f3ff;color:#174da8}
+.roomly-member-roles{width:min(730px,calc(100% - 24px))}
+.roomly-member-roles-content{padding:16px 24px 22px}
+.roomly-member-search{display:flex;align-items:end;gap:9px}
+.roomly-member-search label{flex:1}.roomly-member-search button{margin:0}
+#roomlyMemberRoleStatus{padding:8px 10px;background:#e9f3ff;border-radius:8px;color:#1c4d85}
+#roomlyMemberRoleStatus.error{background:#fff0ef;color:#932b24}
+.roomly-member-list{display:grid;gap:7px;margin-top:12px}
+.roomly-member-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(135px,.48fr) auto;gap:9px;align-items:center;border:1px solid #d9e5f7;border-radius:9px;padding:10px}
+.roomly-member-row div:first-child{overflow-wrap:anywhere}
+.roomly-member-row small{display:block;color:#526684}
+.roomly-member-row select{font:inherit;color:inherit;width:100%;border-radius:7px;border:1px solid #becfe4;background:white;padding:6px}
+.roomly-member-row button{padding:7px 9px;margin:0}.roomly-member-row button:disabled{cursor:default}
+@media(max-width:520px){.roomly-member-roles-content{padding:14px}.roomly-member-row{grid-template-columns:minmax(0,1fr) auto}.roomly-member-row div:first-child{grid-column:1/-1}}

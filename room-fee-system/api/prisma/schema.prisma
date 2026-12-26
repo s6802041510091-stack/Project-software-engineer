@@ -112,11 +112,17 @@ model User {
   orgId            Int?
   org              Organization?    @relation(fields: [orgId], references: [id])
   ssoId            String?          @unique // ว่าง = ผู้ใช้ภายนอก
+  authUserId       String?          @unique @db.Uuid
   fullName         String
   email            String           @unique
   phone            String?
   role             Role
   position         String? // เพิ่มจาก ERD: ตำแหน่งสำหรับจับคู่ขั้นอนุมัติ เช่น "ผู้อำนวยการ"
+  contactEmail     String?
+  contactPosition  String?
+  affiliation      String?
+  requesterType    CustomerType?
+  requesterOrganization String?
   requests         BookingRequest[] @relation("Requester")
   createdRequests  BookingRequest[] @relation("CreatedBy")
   approvals        ApprovalStep[]

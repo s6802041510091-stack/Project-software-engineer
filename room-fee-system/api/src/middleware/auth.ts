@@ -18,7 +18,11 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
   if (process.env.AUTH_MODE === 'dev') {
     const uid = Number(readCookie(req.headers.cookie, 'uid') ?? req.header('x-user-id'));
     if (Number.isInteger(uid) && uid > 0) {
-      req.user = (await prisma.user.findUnique({ where: { id: uid }, include: { org: true } })) ?? undefined;
+      const user = await prisma.user.findFirst({
+        where: { id: uid, authUserId: null },
+        include: { org: true },
+      });
+      req.user = user ?? undefined;
     }
   }
   next();

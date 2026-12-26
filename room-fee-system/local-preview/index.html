@@ -120,12 +120,88 @@
     @media(max-width:620px){#quotationPaper.university-quote{padding:14px;font-size:13px;min-height:0}.university-header img{width:48px;height:44px}.university-meta{margin-left:52%}.university-footer,.university-director{margin-top:35px}}
     @media print{#quotationPaper.university-quote,#quotationNumberInput{border:0}#quotationNumberInput{background:white}}
   </style>
+  <link rel="stylesheet" href="./roomly-auth.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.89.0/dist/umd/supabase.js" integrity="sha384-sddcMIX7Ar6auuLM3TihDPYO6uOeMYsjtmZKfi8V83eeqdFWdnpAtk90odEwbXjh" crossorigin="anonymous" defer></script>
+  <script src="./roomly-auth.js" defer></script>
+  <style>
+    .booking-request-pdf{width:min(980px,calc(100% - 24px));height:min(86vh,900px);padding:0}
+    .booking-request-pdf[open]{display:flex;flex-direction:column}
+    .booking-request-pdf .quote-head{flex:none}
+    #bookingRequestPdfReference{margin:3px 0 0;font-size:.85rem;color:var(--muted)}
+    .booking-request-pdf-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:10px 18px}
+    #bookingRequestPdfFrame{border:0;display:block;width:100%;flex:1;min-height:180px;background:#eef2f4}
+    .booking-request-form-hint{display:block;margin:8px 0 0}
+  </style>
+  <style>
+    #bookingDocumentsReference{margin:4px 0 0;font-size:.87rem;color:var(--muted)}
+    .booking-document-choices{display:grid;gap:10px}
+    .booking-document-option{display:grid;gap:4px;text-align:left;justify-items:start}
+    .booking-document-option small{white-space:normal}
+    .booking-document-option:disabled{opacity:.52;cursor:default}
+  </style>
+  <style>
+    #bookingDocumentsReference{margin:4px 0 0;font-size:.87rem;color:var(--muted)}
+    .booking-documents-dialog{width:min(1250px,calc(100vw - 28px));height:min(88vh,1040px);max-height:88vh;overflow:hidden}
+    .booking-documents-dialog[open]{display:flex;flex-direction:column}
+    .booking-documents-dialog [hidden]{display:none!important}
+    .booking-documents-dialog .quote-head{flex:none}
+    .booking-documents-layout{display:grid;grid-template-columns:minmax(190px,235px) minmax(0,1fr);flex:1;min-height:0}
+    .booking-documents-sidebar{display:flex;flex-direction:column;gap:7px;padding:15px;background:#f7faf9;border-right:1px solid #dce5e1}
+    .booking-document-option{border:1px solid transparent;background:none;color:var(--ink);border-radius:11px;padding:11px;text-align:left;font:inherit;font-weight:600;cursor:pointer}
+    .booking-document-option[aria-pressed="true"]{background:#dff1ed;border-color:#badfd5;color:#09534b}
+    .booking-document-option:focus-visible{outline:2px solid #137f73;outline-offset:2px}
+    .booking-document-main{min-width:0;overflow:auto;padding:15px 20px;background:#eef3f1;overscroll-behavior:contain}
+    .booking-document-tools{display:flex;justify-content:flex-end;gap:8px;margin-bottom:12px}
+    #bookingDocumentsFormStatus{background:#fff4dd;border-radius:8px;padding:8px 12px}
+    .booking-document-pages{display:grid;justify-items:center;gap:12px}
+    .booking-document-pages canvas{display:block;max-width:min(100%,210mm);height:auto;background:#fff;box-shadow:0 2px 10px #18352d22}
+    #bookingDocumentsQuotePreview .quotation-paper{width:min(100%,210mm);max-width:100%;min-height:0;margin:0 auto;padding:clamp(10px,4vw,45px);background:white;color:#171717;font:17px/1.42 "TH SarabunPSK","Leelawadee UI",Tahoma,sans-serif}
+    #bookingDocumentsQuotePreview h1{text-align:center;margin:18px 0 8px;font-size:1.3em}
+    @media(max-width:620px){.booking-documents-layout{grid-template-columns:116px minmax(0,1fr)}.booking-documents-sidebar,.booking-document-main{padding:6px}.booking-document-option{padding:8px;overflow-wrap:anywhere;font-size:.78rem}#bookingDocumentsQuotePreview .quotation-paper{font-size:10px}.booking-document-tools{flex-wrap:wrap}.booking-documents-dialog{width:calc(100vw - 12px)}}
+  </style>
+  <style>
+  </style>
+  <style>.booking-cancel-button{color:#9b301f}.booking-cancel-button:hover{background:#fff1ee}</style>
 </head>
-<body>
+<body class="roomly-signed-out">
+  <section id="roomlyAuth" class="roomly-auth" aria-labelledby="roomlyAuthTitle">
+    <div class="roomly-auth-card">
+      <aside class="roomly-auth-brand">
+        <div class="roomly-auth-lockup"><span class="roomly-auth-mark" aria-hidden="true">⌂</span> Roomly</div>
+        <div class="roomly-auth-intro"><p>ระบบจองห้องประชุม</p><h2>ห้องพร้อม<br>ให้งานเดินต่อ</h2><p>จองห้อง ดูปฏิทิน และติดตามสถานะคำขอได้ในที่เดียว</p></div>
+      </aside>
+      <div class="roomly-auth-main">
+        <div class="roomly-auth-switch" aria-label="เลือกเมนูบัญชี">
+          <button id="roomlyLoginTab" type="button" aria-controls="roomlyLogin" aria-pressed="true">เข้าสู่ระบบ</button>
+          <button id="roomlyRegisterTab" type="button" aria-controls="roomlyRegister" aria-pressed="false">สมัครสมาชิก</button>
+        </div>
+        <h1 id="roomlyAuthTitle">เข้าสู่ระบบ Roomly</h1>
+        <p id="roomlyAuthDescription">กรอกอีเมลและรหัสผ่านเพื่อเริ่มจองห้อง</p>
+        <p id="roomlyAuthFeedback" class="roomly-auth-feedback" role="status" aria-live="polite" hidden></p>
+        <form id="roomlyLogin" class="roomly-auth-form" method="post">
+          <label>อีเมล<input id="roomlyLoginEmail" name="email" type="email" maxlength="254" autocomplete="username" placeholder="name@example.com" required></label>
+          <label for="roomlyLoginPassword">รหัสผ่าน</label>
+          <div class="roomly-auth-password"><input id="roomlyLoginPassword" name="password" type="password" maxlength="128" autocomplete="current-password" required><button type="button" data-show-password="roomlyLoginPassword" aria-pressed="false">แสดง</button></div>
+          <button class="roomly-auth-submit" type="submit" disabled>เข้าสู่ระบบ</button>
+        </form>
+        <form id="roomlyRegister" class="roomly-auth-form" method="post" hidden>
+          <label>ชื่อที่ใช้แสดง<input name="displayName" type="text" maxlength="80" autocomplete="name" required></label>
+          <label>ประเภทผู้จอง<select name="role" required><option value="external">บุคคลภายนอก</option><option value="internal">บุคคลภายในมหาวิทยาลัย</option></select></label>
+          <label>อีเมล<input name="email" type="email" maxlength="254" autocomplete="email" placeholder="name@example.com" required></label>
+          <label for="roomlyRegisterPassword">รหัสผ่าน (อย่างน้อย 8 ตัวอักษร)</label>
+          <div class="roomly-auth-password"><input id="roomlyRegisterPassword" name="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required><button type="button" data-show-password="roomlyRegisterPassword" aria-pressed="false">แสดง</button></div>
+          <label>ยืนยันรหัสผ่าน<input name="confirmPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" required></label>
+          <button class="roomly-auth-submit" type="submit" disabled>สมัครสมาชิก</button>
+        </form>
+        <div class="roomly-auth-demo"><button id="roomlyDemoEnter" type="button">เข้าโหมดทดลอง</button><small>บัญชีสมาชิกและข้อมูลผู้ประสานงานบันทึกใน Supabase ส่วนรายการจองตัวอย่างเก็บในเบราว์เซอร์นี้</small></div>
+      </div>
+    </div>
+  </section>
+<noscript><p>กรุณาเปิด JavaScript เพื่อใช้งาน Roomly</p></noscript>
   <header class="top"><div class="wrap topin">
     <a class="brand" href="#rooms" data-view="booking"><span class="logo">⌂</span><span>Roomly<small>ระบบจองห้องและค่าบริการ</small></span></a>
     <nav class="nav"><a class="active" href="#rooms" data-view="booking">จองห้อง</a><a href="#history" data-view="history">ประวัติ</a><a href="#booking-calendar" data-view="bookingCalendar">ปฏิทินการจอง</a><a id="reviewNav" href="#review" data-view="review" hidden>รับคำขอ <span id="reviewCount" class="notification-count" hidden>0</span></a><a id="financeNav" href="#finance" data-view="finance" hidden>ใบทวงหนี้ <span id="financeCount" class="notification-count" hidden>0</span></a><a id="managementNav" href="#management" data-view="management" hidden>อนุมัติการใช้งาน <span id="managementCount" class="notification-count" hidden>0</span></a></nav>
-    <div class="user"><span id="roleAvatar" class="avatar">ภ</span><span id="roleName" class="who-name">บุคคลภายในมอ</span><select id="role" class="select" aria-label="เลือกประเภทผู้ใช้" onchange="const value=this.value;document.body.dataset.role=value;document.querySelector('#roleName').textContent=this.options[this.selectedIndex].textContent;document.querySelector('#roleAvatar').textContent=value==='admin'?'A':value==='executive'?'บ':value==='finance'?'ก':value==='internal'?'ภ':'ภายนอก';document.querySelector('#reviewNav').hidden=value!=='admin';document.querySelector('#managementNav').hidden=value!=='executive';document.querySelector('#financeNav').hidden=value!=='finance';document.querySelector('#adminToolbar').hidden=value!=='admin'"><option value="admin">แอดมิน</option><option value="executive">ผู้บริหาร</option><option value="finance">ฝ่ายการเงิน</option><option value="internal" selected>บุคคลภายในมอ</option><option value="external">บุคคลภายนอก</option></select></div>
+    <div class="user"><span id="roleAvatar" class="avatar">ภ</span><span id="roleName" class="who-name">บุคคลภายในมอ</span><select id="role" class="select" aria-label="เลือกประเภทผู้ใช้" onchange="const value=this.value;document.body.dataset.role=value;document.querySelector('#roleName').textContent=this.options[this.selectedIndex].textContent;document.querySelector('#roleAvatar').textContent=value==='admin'?'A':value==='executive'?'บ':value==='finance'?'ก':value==='internal'?'ภ':'ภายนอก';document.querySelector('#reviewNav').hidden=value!=='admin';document.querySelector('#managementNav').hidden=value!=='executive';document.querySelector('#financeNav').hidden=value!=='finance';document.querySelector('#adminToolbar').hidden=value!=='admin'"><option value="admin">แอดมิน</option><option value="executive">ผู้บริหาร</option><option value="finance">ฝ่ายการเงิน</option><option value="internal" selected>บุคคลภายในมอ</option><option value="external">บุคคลภายนอก</option></select><button id="roomlyProfileButton" type="button" aria-label="เปิดโปรไฟล์ของฉัน" aria-haspopup="dialog" aria-controls="roomlyCoordinatorDialog" hidden><span id="roomlyProfileIcon" class="avatar" aria-hidden="true"></span><span id="roomlyAccountName"></span></button><button id="roomlyLogout" type="button">ออกจากระบบ</button></div>
   </div></header>
   <main id="top" class="wrap">
     <div id="tourView" class="page-view" hidden>
@@ -158,7 +234,7 @@
     </section>
     </div>
     <section id="bookingCalendarView" class="page-view" aria-labelledby="bookingCalendarTitle" hidden>
-      <div class="history-head"><div><h1 id="bookingCalendarTitle">ปฏิทินการจอง</h1><p>ดูห้อง วัน เวลา และกิจกรรมที่แจ้งไว้ในคำขอจอง</p></div><button id="calendarBook" class="solid" type="button">+ จองห้องประชุม</button></div>
+      <div class="history-head"><div><h1 id="bookingCalendarTitle">ปฏิทินการจอง</h1><p>ดูห้อง วัน เวลา และกิจกรรมที่แจ้งไว้ในคำขอจอง</p></div></div>
       <div class="booking-calendar-stats">
         <div><strong id="calendarPeriodCount">0</strong><span id="calendarPeriodLabel">รายการในเดือนนี้</span></div>
         <div><strong id="calendarTodayCount">0</strong><span>รายการวันนี้</span></div>
@@ -192,7 +268,7 @@
     <section id="managementView" class="page-view" hidden><div class="history-head"><div><div class="eyebrow" style="color:#08786d;opacity:1">ROOM BOOKING · MANAGEMENT</div><h1>อนุมัติการใช้งาน</h1><p>ตรวจสอบใบเสนอราคา ลงนาม และติดตามเอกสารที่อนุมัติแล้ว</p></div></div><div class="management-tabs"><button class="management-tab active" data-management-tab="awaiting_management" type="button">รออนุมัติ <span id="managementPendingTabCount">0</span></button><button class="management-tab" data-management-tab="management_approved" type="button">อนุมัติแล้ว <span id="managementApprovedTabCount">0</span></button></div><div id="managementEmpty" class="history-empty"><div class="history-icon">✓</div><h2 id="managementEmptyTitle">ไม่มีรายการรออนุมัติ</h2><p id="managementEmptyDescription">รายการที่แอดมินส่งให้ฝ่ายบริหารจะแสดงที่นี่</p></div><div id="managementList" class="history-list" hidden></div></section>
     <section id="financeView" class="page-view" hidden><div class="history-head"><div><div class="eyebrow" style="color:#08786d;opacity:1">ROOM BOOKING · FINANCE</div><h1>ใบทวงหนี้และใบเสร็จ</h1><p>พิมพ์เอกสารที่แอดมินส่งมา แนบใบแจ้งหนี้หรือใบเสร็จ แล้วส่งกลับให้แอดมินตรวจสอบ</p></div></div><div id="financeList" class="history-list"></div></section>
     <section id="quotationView" class="page-view" hidden>
-      <div class="quotation-tools"><button id="quotationBack" class="plain" type="button">← กลับหน้าตรวจสอบ</button><div class="quotation-tool-actions"><button id="sendQuoteToCustomer" class="solid" type="button" hidden>ส่งใบเสนอราคาให้ผู้เช่า</button><button id="sendToManagement" class="solid" type="button">ส่งให้ฝ่ายบริหาร</button><button id="editQuotationExtras" class="plain" type="button">แก้ไขเพิ่มเติม</button><button id="cancelIssuedQuotation" class="plain" type="button" hidden>ยกเลิกใบเสนอราคาเพื่อแก้ไข</button><button id="printQuotation" class="solid" type="button">ดาวน์โหลดใบเสนอราคา (PDF)</button><button id="downloadQuoteWord" class="plain" type="button" hidden>ดาวน์โหลดใบเสนอราคา (.docx)</button></div></div>
+      <div class="quotation-tools"><button id="quotationBack" class="plain" type="button">← กลับหน้าตรวจสอบ</button><div class="quotation-tool-actions"><button id="sendQuoteToCustomer" class="solid" type="button" hidden>ส่งใบเสนอราคาให้ผู้เช่า</button><button id="sendToManagement" class="solid" type="button">ส่งให้ฝ่ายบริหาร</button><button id="editQuotationExtras" class="plain" type="button">แก้ไขเพิ่มเติม</button><button id="quotationBookingForm" class="plain" type="button" hidden>เปิดแบบฟอร์มขอใช้ห้อง (PDF)</button><button id="cancelIssuedQuotation" class="plain" type="button" hidden>ยกเลิกใบเสนอราคาเพื่อแก้ไข</button><button id="printQuotation" class="solid" type="button">ดาวน์โหลดใบเสนอราคา (PDF)</button><button id="downloadQuoteWord" class="plain" type="button" hidden>ดาวน์โหลดใบเสนอราคา (.docx)</button></div></div>
       <section id="customerAckPanel" class="request-summary" hidden style="margin:0 auto 14px;max-width:850px"><strong>ลงนามรับทราบใบเสนอราคา</strong><p>เซ็นในช่องด้านล่าง หรือแนบรูปลายเซ็น แล้วกดยืนยันส่งกลับแอดมิน</p><canvas id="customerSignatureCanvas" width="700" height="150" aria-label="พื้นที่เซ็นรับทราบใบเสนอราคา" style="display:block;width:100%;height:120px;border:1px dashed #9aa9a3;border-radius:10px;background:#fff;touch-action:none"></canvas><label style="display:flex;gap:9px;align-items:center;margin-top:10px"><input id="customerAckConsent" type="checkbox"> ข้าพเจ้าตรวจสอบราคาและรับทราบเงื่อนไขในใบเสนอราคานี้</label><div class="quotation-tool-actions" style="margin-top:9px"><button id="clearCustomerSignature" class="plain" type="button">ล้างลายเซ็น</button><label class="plain" style="cursor:pointer">แนบรูปลายเซ็น<input id="customerSignatureFile" type="file" accept="image/*" hidden></label><button id="acknowledgeQuotation" class="solid" type="button">ลงนามรับทราบและส่งกลับแอดมิน</button></div></section>
       <section id="executiveSignaturePanel" class="request-summary" hidden style="margin:0 auto 14px;max-width:850px"><strong>ตรวจสอบและลงนามอนุมัติ</strong><p>เปิดดูใบเสนอราคา แล้วเซ็นบนช่องด้านล่าง หรือแนบไฟล์รูปลายเซ็น</p><canvas id="executiveSignatureCanvas" width="700" height="150" aria-label="พื้นที่เซ็นลายเซ็นออนไลน์" style="display:block;width:100%;height:120px;border:1px dashed #9aa9a3;border-radius:10px;background:#fff;touch-action:none"></canvas><div class="quotation-tool-actions" style="margin-top:9px"><button id="clearExecutiveSignature" class="plain" type="button">ล้างลายเซ็น</button><label class="plain" style="cursor:pointer">แนบรูปลายเซ็น<input id="executiveSignatureFile" type="file" accept="image/*" hidden></label><button id="returnToAdmin" class="plain" type="button">ตีกลับแอดมิน</button><button id="approveManagement" class="solid" type="button">ลงนามและอนุมัติการใช้งาน</button></div></section>
       <article id="quotationPaper" class="quotation-paper university-quote">
@@ -209,11 +285,34 @@
       <div id="financeAttachmentForCustomer" class="request-summary" hidden style="max-width:850px;margin:0 auto 25px"><strong>เอกสารจากฝ่ายการเงิน</strong></div>
     </section>
   </main>
-  <footer id="about" class="footer"><div class="wrap"><span>Roomly · ระบบจองห้องประชุมและบริหารรายได้</span><span>Local Preview · เปิดทำงานในเบราว์เซอร์โดยไม่ใช้เซิร์ฟเวอร์</span></div></footer>
+  <footer id="about" class="footer"><div class="wrap"><span>Roomly · ระบบจองห้องประชุมและบริหารรายได้</span><span>Local Preview · รายการจองเก็บในเบราว์เซอร์นี้</span></div></footer>
   <dialog id="calendarDayDialog" class="quote-modal request-state-modal" aria-labelledby="calendarDayTitle">
     <div class="quote-head"><h2 id="calendarDayTitle"></h2><form method="dialog"><button class="x" aria-label="ปิด">×</button></form></div>
     <div id="calendarDayEntries" class="request-state-body booking-calendar-details"></div>
     <div class="modalactions request-state-actions"><button id="calendarBookDay" class="solid" type="button" hidden>ขอจองวันนี้</button></div>
+  </dialog>
+  <dialog id="bookingDocumentsDialog" class="quote-modal booking-documents-dialog" aria-labelledby="bookingDocumentsTitle">
+    <div class="quote-head">
+      <div><h2 id="bookingDocumentsTitle">เอกสารคำขอจอง</h2><p id="bookingDocumentsReference"></p></div>
+      <form method="dialog"><button type="submit" class="x" aria-label="ปิดเอกสารคำขอ">×</button></form>
+    </div>
+    <div class="booking-documents-layout">
+      <nav class="booking-documents-sidebar" aria-label="เลือกเอกสาร">
+        <button id="bookingDocumentsQuote" class="booking-document-option" type="button" aria-pressed="true" aria-controls="bookingDocumentsQuotePanel">ใบเสนอราคา</button>
+        <button id="bookingDocumentsForm" class="booking-document-option" type="button" aria-pressed="false" aria-controls="bookingDocumentsFormPanel">แบบฟอร์มขอใช้บริการห้องประชุม</button>
+      </nav>
+      <div class="booking-document-main">
+        <section id="bookingDocumentsQuotePanel" aria-labelledby="bookingDocumentsQuote">
+          <div class="booking-document-tools"><button id="bookingDocumentsQuoteAction" type="button" class="plain">เปิดหน้าจัดการใบเสนอราคา</button></div>
+          <div id="bookingDocumentsQuotePreview"></div>
+        </section>
+        <section id="bookingDocumentsFormPanel" aria-labelledby="bookingDocumentsForm" hidden>
+          <div class="booking-document-tools"><button id="bookingRequestPdfDownload" class="solid" type="button" disabled>ดาวน์โหลดแบบฟอร์ม (PDF)</button></div>
+          <p id="bookingDocumentsFormStatus" role="status" aria-live="polite" hidden></p>
+          <div id="bookingDocumentsPdfPages" class="booking-document-pages"></div>
+        </section>
+      </div>
+    </div>
   </dialog>
   <dialog id="roomModal" class="quote-modal">
     <div class="quote-head"><div><div class="eyebrow">ROOM BOOKING · QUOTE</div><h2 id="mTitle"></h2></div><button class="x" id="close" aria-label="ปิด">×</button></div>
@@ -406,6 +505,12 @@
     document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{kind=b.dataset.kind;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));render()});document.querySelector('#query').oninput=render;document.querySelector('#capacity').onchange=render;
     [startDate,endDate,startTime,endTime].forEach(input=>input.addEventListener('input',()=>{if(input===startDate&&endDate.value<startDate.value)endDate.value=startDate.value;updateTotal()}));startDate.addEventListener('change',()=>{endDate.min=startDate.value;if(endDate.value<startDate.value)endDate.value=startDate.value;updateTotal()});endDate.addEventListener('change',updateTotal);
     const bookingHistoryKey='roomly-booking-requests-v1',requestConfirmModal=document.querySelector('#requestConfirmModal'),requestSuccessModal=document.querySelector('#requestSuccessModal');let pendingBookingRequest=null,sessionBookingHistory=[];
+    function visibleBookingHistory() {
+      const records = readBookingHistory();
+      const account = window.roomlyAccount;
+      return account && account.role !== 'admin' ? records.filter(item => item.bookingAccountId === account.id) : records;
+    }
+
     function readBookingHistory(){try{const value=JSON.parse(localStorage.getItem(bookingHistoryKey)||'[]');return Array.isArray(value)?[...value,...sessionBookingHistory.filter(item=>!value.some(saved=>saved.id===item.id))]:sessionBookingHistory}catch{return sessionBookingHistory}}
     function quotePriceItemsFor(item){if(Array.isArray(item.priceItems)&&item.priceItems.length)return item.priceItems;const roomIndex=rooms.findIndex(room=>room.name===item.roomName),room=rooms[roomIndex];if(!room)return[{label:'ยอดรวมตามคำขอเดิม (ยังไม่มีรายละเอียดราคาแยกรายการ)',amount:item.total}];const start=new Date(`${item.startDate}T00:00:00`),end=new Date(`${item.endDate}T00:00:00`),timeMinutes=value=>{const[h,m]=String(value||'00:00').split(':').map(Number);return h*60+m},dailyHours=(timeMinutes(item.endTime)-timeMinutes(item.startTime))/60;if(Number.isNaN(start.getTime())||Number.isNaN(end.getTime())||dailyHours<=0)return[{label:'ยอดรวมตามคำขอเดิม (ยังไม่มีรายละเอียดราคาแยกรายการ)',amount:item.total}];const group=item.role==='external'?'external':'internal',tariff=roomTariff(room),dailyRows=new Map(),dates=[];for(const date=new Date(start);date<=end;date.setDate(date.getDate()+1)){const type=date.getDay()===0||date.getDay()===6?'holiday':'weekday',period=dailyHours<=4?'half':'full',key=`${type}-${period}`;dates.push({type});const current=dailyRows.get(key)||{type,period,count:0,room:0,cleaning:0,staff:0};current.count++;current.room+=roomRate(room,group,type,period);current.cleaning+=tariff.cleaning[type][period];current.staff+=tariff.attendant[type][period];dailyRows.set(key,current)}const rows=[];for(const entry of dailyRows.values()){rows.push({label:`ค่าห้อง ${entry.type==='holiday'?'วันหยุด/เสาร์–อาทิตย์':'วันจันทร์–ศุกร์'} (${entry.period==='half'?'ครึ่งวัน':'เต็มวัน'}) × ${entry.count} วัน`,amount:entry.room});if(entry.cleaning)rows.push({label:`ค่าพนักงานทำความสะอาด × ${entry.count} วัน`,amount:entry.cleaning});if(entry.staff)rows.push({label:`ค่าพนักงานดูแลห้องและควบคุมระบบ × ${entry.count} วัน`,amount:entry.staff})}const cutoff=group==='external'?16*60:17*60,roomFirst=room.tariffId==='tp2'?1000:500,roomNext=room.tariffId==='tp2'?1500:1000;let roomOt=0,cleanOt=0,staffOt=0;for(const date of dates){const extra=Math.max(0,timeMinutes(item.endTime)-Math.max(timeMinutes(item.startTime),cutoff));if(!extra)continue;const hours=Math.ceil(extra/60),band1=Math.max(0,Math.min(timeMinutes(item.endTime),18*60)-Math.max(timeMinutes(item.startTime),cutoff)),band2=Math.max(0,Math.min(timeMinutes(item.endTime),20*60)-Math.max(timeMinutes(item.startTime),18*60));roomOt+=Math.ceil(band1/60)*roomFirst+Math.ceil(band2/60)*roomNext;cleanOt+=hours*100;staffOt+=hours*150}if(roomOt)rows.push({label:`ค่าห้องล่วงเวลา หลัง ${group==='external'?'16:00':'17:00'} น.`,amount:roomOt});if(cleanOt)rows.push({label:'ค่าพนักงานทำความสะอาดล่วงเวลา',amount:cleanOt});if(staffOt)rows.push({label:'ค่าพนักงานดูแลห้อง/ควบคุมระบบล่วงเวลา',amount:staffOt});const addons=roomAddonsFor(room,roomIndex),selectedNames=item.addons||[];let addonSum=0;for(const addon of addons){if(!selectedNames.includes(addon.name))continue;const quantity=addon.unit==='booking'?1:dates.length,amount=(+addon.price||0)*quantity;addonSum+=amount;rows.push({label:`บริการเสริม: ${addon.name} × ${quantity}${addon.unit==='booking'?' คำขอ':' วัน'}`,amount})}if(addonSum){}if(group==='external')rows.push({label:'เงินประกันความเสียหาย (คืน/หักตามเงื่อนไข)',amount:tariff.deposit});const calculated=rows.reduce((sum,row)=>sum+row.amount,0),difference=(+item.total||0)-calculated;if(difference>0)rows.push({label:'รายการค่าใช้จ่ายเพิ่มเติมตามยอดคำขอเดิม',amount:difference});else if(difference<0)return[{label:'ยอดรวมตามคำขอเดิม (เรทราคาเดิมไม่มีรายละเอียดแยกรายการ)',amount:item.total}];return rows.length?rows:[{label:'ยอดรวมตามคำขอเดิม',amount:item.total}]}
     function displayDateTime(value){return new Intl.DateTimeFormat('th-TH',{dateStyle:'long',timeStyle:'short'}).format(new Date(value))}
@@ -449,31 +554,37 @@
     function renderQuotation(item) {
       if (!item) return;
       document.querySelector('#downloadQuoteWord').hidden = roleSelect.value !== 'admin';
+      const formButton = document.querySelector('#quotationBookingForm');
+      formButton.hidden = roleSelect.value !== 'admin';
+      formButton.dataset.bookingRequestPdf = item.id;
+      fillQuotationSheet(item,document.querySelector('#quotationPaper'),roleSelect.value === 'admin' && wfCanSendToManagement(item));
+      document.title = 'ใบเสนอราคา ' + item.roomName + ' · Roomly';
+    }
+
+    function fillQuotationSheet(item,sheet,editable) {
       const total = Math.round(Number(item.total) * 100);
       const rows = universityQuoteRows(item);
-      document.querySelector('#quotationDate').textContent = universityQuoteDate(item);
-      const input = document.querySelector('#quotationNumberInput');
-      const display = document.querySelector('#quotationNumber');
-      const editable = roleSelect.value === 'admin' && wfCanSendToManagement(item);
+      sheet.querySelector('#quotationDate').textContent = universityQuoteDate(item);
+      const input = sheet.querySelector('#quotationNumberInput');
+      const display = sheet.querySelector('#quotationNumber');
       input.value = item.quotationNumber || '';
       display.textContent = input.value;
       input.hidden = !editable;
       display.hidden = editable;
-      const logo = document.querySelector('#universityQuoteLogo');
+      const logo = sheet.querySelector('#universityQuoteLogo');
       if (typeof universityQuotationTemplate !== 'undefined' && universityQuotationTemplate.previewLogo) {
         logo.src = universityQuotationTemplate.previewLogo;
         logo.hidden = false;
       }
       const amounts = cents => [Math.floor(cents / 100).toLocaleString('en-US'), String(cents % 100).padStart(2,'0')];
-      document.querySelector('#quotationItems').innerHTML = rows.map((row,index) => {
+      sheet.querySelector('#quotationItems').innerHTML = rows.map((row,index) => {
         const [baht,satang] = amounts(row.cents);
         return '<tr><td>' + (index + 1) + '. ' + escapeHTML(row.label) + '</td><td>' + baht + '</td><td>' + satang + '</td></tr>';
       }).join('');
       const [baht,satang] = amounts(total);
-      document.querySelector('#quotationTotal').textContent = baht;
-      document.querySelector('#quotationTotalSatang').textContent = satang;
-      document.querySelector('#quotationTotalWords').textContent = '(' + universityQuoteBahtWords(total) + ')';
-      document.title = 'ใบเสนอราคา ' + item.roomName + ' · Roomly';
+      sheet.querySelector('#quotationTotal').textContent = baht;
+      sheet.querySelector('#quotationTotalSatang').textContent = satang;
+      sheet.querySelector('#quotationTotalWords').textContent = '(' + universityQuoteBahtWords(total) + ')';
     }
 
     function quoteTemplateBytes(value) {
@@ -554,7 +665,7 @@
     async function downloadUniversityQuotation(format) {
       if (format !== 'pdf' && !(format === 'docx' && roleSelect.value === 'admin')) return;
       const record = readBookingHistory().find(item => item.id === currentQuoteRecord?.id);
-      if (!record || ['pending','rejected','quotation_revision_requested'].includes(record.status)) {
+      if (!record || (window.roomlyAccount && ['internal','external'].includes(roleSelect.value) && record.bookingAccountId !== window.roomlyAccount.id) || ['pending','rejected','cancelled','quotation_revision_requested'].includes(record.status)) {
         toast('ใบเสนอราคาฉบับนี้ยังไม่พร้อมดาวน์โหลด');
         return;
       }
@@ -585,10 +696,34 @@
 
     const notifiedRequestIds=new Set(readBookingHistory().map(item=>item.id)),notifiedManagementIds=new Set(readBookingHistory().filter(item=>item.status==='awaiting_management').map(item=>item.id)),notifiedFinanceIds=new Set(readBookingHistory().filter(item=>item.status==='awaiting_finance').map(item=>item.id));function handleAdminRequestUpdates(records,notify=true){sessionBookingHistory=records;updateReviewNav();updateManagementNav();updateFinanceNav();if(notify&&roleSelect.value==='executive'){records.filter(item=>item.status==='awaiting_management').forEach(item=>{if(!notifiedManagementIds.has(item.id)){notifiedManagementIds.add(item.id);toast(`มีใบเสนอราคารอพิจารณา: ${item.roomName}`,6500)}})}if(notify&&roleSelect.value==='finance'){records.filter(item=>item.status==='awaiting_finance').forEach(item=>{if(!notifiedFinanceIds.has(item.id)){notifiedFinanceIds.add(item.id);toast(`ได้รับเอกสารรอทำใบทวงหนี้: ${item.roomName}`,6500)}})}if(notify&&document.querySelector('#role').value==='admin'){records.filter(item=>(item.status||'pending')==='pending').forEach(item=>{if(!notifiedRequestIds.has(item.id)){notifiedRequestIds.add(item.id);toast(`มีคำขอจองใหม่: ${item.roomName}`,6500)}})}else records.forEach(item=>notifiedRequestIds.add(item.id));if(!document.querySelector('#reviewView').hidden)renderReview();if(!document.querySelector('#managementView').hidden)renderManagementQueue();if(!document.querySelector('#financeView').hidden)renderFinanceQueue()}
     window.addEventListener('storage',event=>{if(event.key===bookingHistoryKey&&event.newValue){try{handleAdminRequestUpdates(JSON.parse(event.newValue))}catch{}}});const requestChannel=typeof BroadcastChannel!=='undefined'?new BroadcastChannel('roomly-booking-requests'):null;requestChannel?.addEventListener('message',event=>{if(event.data?.type==='history-cleared'){const records=event.data.persisted?(sessionBookingHistory=[],readBookingHistory()):[];if(currentQuoteRecord&&!records.some(item=>item.id===currentQuoteRecord.id)){currentQuoteRecord=null;if(!document.querySelector('#quotationView').hidden)setView('history','#history')}handleAdminRequestUpdates(records,false);return}if(event.data?.type==='updated'){handleAdminRequestUpdates(readBookingHistory(),true);return}if(event.data?.type==='new-request'){const records=readBookingHistory();handleAdminRequestUpdates(records,true)}});
-    function renderHistory(){const records=readBookingHistory().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)),empty=document.querySelector('#historyEmpty'),list=document.querySelector('#historyList'),isAdmin=document.querySelector('#role').value==='admin';empty.hidden=records.length>0;list.hidden=!records.length;if(!records.length){list.innerHTML='';return}list.innerHTML=records.map(item=>{const status=item.status||'pending',statusLabel=status==='approved'?'อนุมัติแล้ว':status==='rejected'?'ไม่อนุมัติ':'รอเจ้าหน้าที่ตรวจสอบ',stage2=status==='pending'?'current':'done',stage3=status==='approved'?'done':status==='rejected'?'current':'';return `<article class="booking-history-card"><div class="booking-history-top"><div><h2>${escapeHTML(item.roomName)}</h2><p class="booking-history-meta">คำขอ ${escapeHTML(item.id)} · ${escapeHTML(roleLabels[item.role]||item.role)} · ส่งเมื่อ ${escapeHTML(displayDateTime(item.createdAt))}</p></div><div style="text-align:right"><span class="booking-status-pill ${status}">${statusLabel}</span><div class="booking-history-total">${money(item.total)}</div></div></div><p class="booking-history-dates">วันที่ ${escapeHTML(item.startDate)} – ${escapeHTML(item.endDate)} · ${escapeHTML(item.startTime)}–${escapeHTML(item.endTime)}</p>${item.addons?.length?`<p class="booking-history-dates">Add-on: ${item.addons.map(escapeHTML).join(' · ')}</p>`:''}<div class="booking-timeline"><div class="booking-stage done">✓ ส่งคำขอแล้ว</div><div class="booking-stage ${stage2}">${status==='pending'?'● รอเจ้าหน้าที่ตรวจสอบ':'✓ ตรวจสอบคำขอแล้ว'}</div><div class="booking-stage ${stage3}">${status==='approved'?'✓ อนุมัติแล้ว':status==='rejected'?'× ไม่อนุมัติ':'แจ้งผลภายใน 48 ชม.'}</div></div><div class="booking-history-footer"><span>กำหนดแจ้งผลภายใน ${escapeHTML(displayDateTime(item.responseDue))}</span>${isAdmin?`<label>อัปเดตสถานะ <select data-history-status="${escapeHTML(item.id)}"><option value="pending" ${status==='pending'?'selected':''}>รอตรวจสอบ</option><option value="approved" ${status==='approved'?'selected':''}>อนุมัติแล้ว</option><option value="rejected" ${status==='rejected'?'selected':''}>ไม่อนุมัติ</option></select></label>`:''}</div></article>`}).join('');list.querySelectorAll('[data-history-status]').forEach(select=>select.addEventListener('change',()=>{const entries=readBookingHistory(),entry=entries.find(record=>record.id===select.dataset.historyStatus);if(entry){entry.status=select.value;entry.statusUpdatedAt=new Date().toISOString();sessionBookingHistory=entries;try{localStorage.setItem(bookingHistoryKey,JSON.stringify(entries))}catch{}renderHistory();renderReview();updateReviewNav()}}))}
-    const baseRenderHistory=renderHistory;renderHistory=function(){baseRenderHistory();const records=readBookingHistory().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));document.querySelectorAll('#historyList .booking-history-card').forEach((card,index)=>{if(records[index]?.status!=='quoted')return;const badge=card.querySelector('.booking-status-pill');badge.textContent='ออกใบเสนอราคาแล้ว';badge.classList.add('approved');const stages=card.querySelectorAll('.booking-stage');if(stages[1])stages[1].textContent='✓ ตรวจสอบแล้ว';if(stages[2]){stages[2].textContent='✓ ออกใบเสนอราคาแล้ว';stages[2].classList.add('done')}const select=card.querySelector('[data-history-status]');if(select){const option=document.createElement('option');option.value='quoted';option.textContent='ออกใบเสนอราคาแล้ว';select.append(option);select.value='quoted'}})};
-    const close=()=>modal.close();document.querySelector('#close').onclick=close;document.querySelector('#close2').onclick=close;modal.onclick=e=>{if(e.target===modal)close()};document.querySelector('#request').onclick=()=>{let error='';const activity=readBookingActivity();const endMinutes=endTime.value?endTime.value.split(':').reduce((h,m)=>h*60+Number(m),0):0,hours=startTime.value&&endTime.value?(endMinutes-startTime.value.split(':').reduce((h,m)=>h*60+Number(m),0))/60:0;if(bookingActivityApplies()&&!activity.activityName)error='กรุณาระบุชื่องาน/โครงการ/การประชุม';else if(bookingActivityApplies()&&!activity.objectives.length)error='กรุณาเลือกวัตถุประสงค์และลักษณะกิจกรรม 1 ข้อ';else if(activity.objectives.includes('other')&&!activity.objectiveDetails)error='กรุณาระบุรายละเอียดวัตถุประสงค์อื่น ๆ';else if(!startDate.value||!endDate.value)error='เลือกวันที่เริ่มต้นและวันที่สิ้นสุดก่อน';else if(endDate.value<startDate.value)error='วันที่สิ้นสุดต้องไม่ก่อนวันที่เริ่มต้น';else if(!startTime.value||!endTime.value||hours<=0)error='เวลาเลิกต้องอยู่หลังเวลาเริ่มในแต่ละวัน';else if(hours>12||endMinutes>20*60)error='คิดเรทตามประกาศได้สูงสุดถึงเวลา 20:00 น.';else if(rateGroup()==='internal'&&!document.querySelector('#damageConsent').checked)error='กรุณาติ๊กยินยอมรับผิดชอบต่อความเสียหายก่อนขอใบเสนอราคา';if(error){const message=document.querySelector('#quoteError');message.textContent=error;message.hidden=false;return}const createdAt=new Date(),selectedAddons=[...quoteAddons.querySelectorAll('[data-quote-addon]:checked')].map(check=>check.closest('.quote-addon-item')?.querySelector('strong')?.textContent).filter(Boolean);pendingBookingRequest={id:`RB-${Date.now().toString(36).toUpperCase()}`,roomName:selected.name,...activity,role:document.querySelector('#role').value,startDate:startDate.value,endDate:endDate.value,startTime:startTime.value,endTime:endTime.value,total:Number(document.querySelector('#total').textContent.replace(/[^\d.-]/g,''))||0,addons:selectedAddons,createdAt:createdAt.toISOString(),responseDue:new Date(createdAt.getTime()+48*60*60*1000).toISOString(),status:'pending'};document.querySelector('#requestConfirmSummary').innerHTML=`ห้อง: <strong>${escapeHTML(pendingBookingRequest.roomName)}</strong><br>${bookingActivitySummary(pendingBookingRequest)}วันที่: <strong>${escapeHTML(pendingBookingRequest.startDate)} – ${escapeHTML(pendingBookingRequest.endDate)}</strong><br>เวลา: <strong>${escapeHTML(pendingBookingRequest.startTime)}–${escapeHTML(pendingBookingRequest.endTime)}</strong><br>ยอดประมาณการ: <strong>${money(pendingBookingRequest.total)}</strong>`;requestConfirmModal.showModal()};
-    document.querySelector('#editRequest').onclick=()=>requestConfirmModal.close();document.querySelector('#closeRequestConfirm').onclick=()=>requestConfirmModal.close();document.querySelector('#confirmRequest').onclick=()=>{if(!pendingBookingRequest)return;pendingBookingRequest.roomImage=selected.image||'';pendingBookingRequest.floor=selected.floor;pendingBookingRequest.capacity=selected.max;pendingBookingRequest.priceItems=[...document.querySelectorAll('#priceRows .price-line')].map(row=>({label:row.querySelector('span')?.textContent||'',amount:Number((row.querySelector('strong')?.textContent||'').replace(/[^\d.-]/g,''))||0}));const entries=readBookingHistory();entries.push(pendingBookingRequest);sessionBookingHistory=entries;try{localStorage.setItem(bookingHistoryKey,JSON.stringify(entries))}catch{toast('บันทึกประวัติไว้ในหน้านี้แล้ว แต่เบราว์เซอร์ไม่เก็บข้อมูลถาวร')}requestChannel?.postMessage({type:'new-request',id:pendingBookingRequest.id});requestConfirmModal.close();close();renderHistory();renderReview();updateReviewNav();requestSuccessModal.showModal()};const closeSuccess=()=>requestSuccessModal.close();document.querySelector('#closeRequestSuccess').onclick=closeSuccess;document.querySelector('#successClose').onclick=closeSuccess;document.querySelector('#successViewHistory').onclick=()=>{closeSuccess();setView('history','#history')};requestSuccessModal.addEventListener('click',event=>{if(event.target===requestSuccessModal)closeSuccess()});const issueQuoteModal=document.querySelector('#issueQuoteModal'),closeIssueQuote=()=>issueQuoteModal.close();document.querySelector('#closeIssueQuote').onclick=closeIssueQuote;document.querySelector('#cancelIssueQuote').onclick=closeIssueQuote;issueQuoteModal.addEventListener('click',event=>{if(event.target===issueQuoteModal)closeIssueQuote()});document.querySelector('#issueQuoteButton').onclick=()=>{const id=document.querySelector('#issueQuoteButton').dataset.requestId,entries=readBookingHistory(),record=entries.find(item=>item.id===id);if(!record)return;if(record.status!=='quoted'){record.status='quoted';record.quoteIssuedAt=new Date().toISOString();sessionBookingHistory=entries;try{localStorage.setItem(bookingHistoryKey,JSON.stringify(entries))}catch{}}closeIssueQuote();renderHistory();renderReview();updateReviewNav();toast('ออกใบเสนอราคาและอัปเดตสถานะแล้ว',5000)};
+    function renderHistory(){const records=visibleBookingHistory().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)),empty=document.querySelector('#historyEmpty'),list=document.querySelector('#historyList'),isAdmin=document.querySelector('#role').value==='admin';empty.hidden=records.length>0;list.hidden=!records.length;if(!records.length){list.innerHTML='';return}list.innerHTML=records.map(item=>{const status=item.status||'pending',statusLabel=status==='approved'?'อนุมัติแล้ว':status==='rejected'?'ไม่อนุมัติ':'รอเจ้าหน้าที่ตรวจสอบ',stage2=status==='pending'?'current':'done',stage3=status==='approved'?'done':status==='rejected'?'current':'';return `<article class="booking-history-card"><div class="booking-history-top"><div><h2>${escapeHTML(item.roomName)}</h2><p class="booking-history-meta">คำขอ ${escapeHTML(item.id)} · ${escapeHTML(roleLabels[item.role]||item.role)} · ส่งเมื่อ ${escapeHTML(displayDateTime(item.createdAt))}</p></div><div style="text-align:right"><span class="booking-status-pill ${status}">${statusLabel}</span><div class="booking-history-total">${money(item.total)}</div></div></div><p class="booking-history-dates">วันที่ ${escapeHTML(item.startDate)} – ${escapeHTML(item.endDate)} · ${escapeHTML(item.startTime)}–${escapeHTML(item.endTime)}</p>${item.addons?.length?`<p class="booking-history-dates">Add-on: ${item.addons.map(escapeHTML).join(' · ')}</p>`:''}<div class="booking-timeline"><div class="booking-stage done">✓ ส่งคำขอแล้ว</div><div class="booking-stage ${stage2}">${status==='pending'?'● รอเจ้าหน้าที่ตรวจสอบ':'✓ ตรวจสอบคำขอแล้ว'}</div><div class="booking-stage ${stage3}">${status==='approved'?'✓ อนุมัติแล้ว':status==='rejected'?'× ไม่อนุมัติ':'แจ้งผลภายใน 48 ชม.'}</div></div><div class="booking-history-footer"><span>กำหนดแจ้งผลภายใน ${escapeHTML(displayDateTime(item.responseDue))}</span>${isAdmin?`<label>อัปเดตสถานะ <select data-history-status="${escapeHTML(item.id)}"><option value="pending" ${status==='pending'?'selected':''}>รอตรวจสอบ</option><option value="approved" ${status==='approved'?'selected':''}>อนุมัติแล้ว</option><option value="rejected" ${status==='rejected'?'selected':''}>ไม่อนุมัติ</option></select></label>`:''}</div></article>`}).join('');list.querySelectorAll('[data-history-status]').forEach(select=>select.addEventListener('change',()=>{const entries=readBookingHistory(),entry=entries.find(record=>record.id===select.dataset.historyStatus);if(entry){entry.status=select.value;entry.statusUpdatedAt=new Date().toISOString();sessionBookingHistory=entries;try{localStorage.setItem(bookingHistoryKey,JSON.stringify(entries))}catch{}renderHistory();renderReview();updateReviewNav()}}))}
+    const baseRenderHistory=renderHistory;renderHistory=function(){baseRenderHistory();const records=visibleBookingHistory().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));document.querySelectorAll('#historyList .booking-history-card').forEach((card,index)=>{if(records[index]?.status!=='quoted')return;const badge=card.querySelector('.booking-status-pill');badge.textContent='ออกใบเสนอราคาแล้ว';badge.classList.add('approved');const stages=card.querySelectorAll('.booking-stage');if(stages[1])stages[1].textContent='✓ ตรวจสอบแล้ว';if(stages[2]){stages[2].textContent='✓ ออกใบเสนอราคาแล้ว';stages[2].classList.add('done')}const select=card.querySelector('[data-history-status]');if(select){const option=document.createElement('option');option.value='quoted';option.textContent='ออกใบเสนอราคาแล้ว';select.append(option);select.value='quoted'}})};
+    const close=()=>modal.close();document.querySelector('#close').onclick=close;document.querySelector('#close2').onclick=close;modal.onclick=e=>{if(e.target===modal)close()};document.querySelector('#request').onclick=()=>{let error='';const requester=window.roomlyAccount;const activity=readBookingActivity();const endMinutes=endTime.value?endTime.value.split(':').reduce((h,m)=>h*60+Number(m),0):0,hours=startTime.value&&endTime.value?(endMinutes-startTime.value.split(':').reduce((h,m)=>h*60+Number(m),0))/60:0;if(!requester?.id)error='กรุณาเข้าสู่ระบบด้วยบัญชีผู้จองก่อนขอใบเสนอราคา';else if(!requester.profile?.completedAt)error='กรุณากรอกข้อมูลผู้ประสานงานในโปรไฟล์ให้ครบก่อนขอใบเสนอราคา';else if(bookingActivityApplies()&&!activity.activityName)error='กรุณาระบุชื่องาน/โครงการ/การประชุม';else if(bookingActivityApplies()&&!activity.objectives.length)error='กรุณาเลือกวัตถุประสงค์และลักษณะกิจกรรม 1 ข้อ';else if(activity.objectives.includes('other')&&!activity.objectiveDetails)error='กรุณาระบุรายละเอียดวัตถุประสงค์อื่น ๆ';else if(!startDate.value||!endDate.value)error='เลือกวันที่เริ่มต้นและวันที่สิ้นสุดก่อน';else if(endDate.value<startDate.value)error='วันที่สิ้นสุดต้องไม่ก่อนวันที่เริ่มต้น';else if(!startTime.value||!endTime.value||hours<=0)error='เวลาเลิกต้องอยู่หลังเวลาเริ่มในแต่ละวัน';else if(hours>12||endMinutes>20*60)error='คิดเรทตามประกาศได้สูงสุดถึงเวลา 20:00 น.';else if(rateGroup()==='internal'&&!document.querySelector('#damageConsent').checked)error='กรุณาติ๊กยินยอมรับผิดชอบต่อความเสียหายก่อนขอใบเสนอราคา';if(error){const message=document.querySelector('#quoteError');message.textContent=error;message.hidden=false;return}const createdAt=new Date(),selectedAddons=[...quoteAddons.querySelectorAll('[data-quote-addon]:checked')].map(check=>check.closest('.quote-addon-item')?.querySelector('strong')?.textContent).filter(Boolean);pendingBookingRequest={id:`RB-${Date.now().toString(36).toUpperCase()}`,roomName:selected.name,...activity,bookingAccountId:requester.id,role:document.querySelector('#role').value,startDate:startDate.value,endDate:endDate.value,startTime:startTime.value,endTime:endTime.value,total:Number(document.querySelector('#total').textContent.replace(/[^\d.-]/g,''))||0,addons:selectedAddons,createdAt:createdAt.toISOString(),responseDue:new Date(createdAt.getTime()+48*60*60*1000).toISOString(),status:'pending',roomImage:selected.image||'',floor:selected.floor,capacity:selected.max,priceItems:bookingRequestPriceItems()};const bookingForm=captureBookingForm(pendingBookingRequest,requester);if(!bookingForm){pendingBookingRequest=null;const message=document.querySelector('#quoteError');message.textContent='กรุณาตรวจข้อมูลผู้ประสานงานในโปรไฟล์ให้ครบก่อนส่งคำขอ';message.hidden=false;return}pendingBookingRequest.bookingForm=bookingForm;document.querySelector('#requestConfirmSummary').innerHTML=`ห้อง: <strong>${escapeHTML(pendingBookingRequest.roomName)}</strong><br>${bookingActivitySummary(pendingBookingRequest)}ผู้จอง: <strong>${escapeHTML(bookingForm.contact.fullName)}</strong><br>วันที่: <strong>${escapeHTML(pendingBookingRequest.startDate)} – ${escapeHTML(pendingBookingRequest.endDate)}</strong><br>เวลา: <strong>${escapeHTML(pendingBookingRequest.startTime)}–${escapeHTML(pendingBookingRequest.endTime)}</strong><br>ยอดประมาณการ: <strong>${money(pendingBookingRequest.total)}</strong><small class="booking-request-form-hint">แบบฟอร์มขอใช้บริการห้องประชุมจะส่งไปให้แอดมินพร้อมคำขอนี้</small>`;requestConfirmModal.showModal()};
+    document.querySelector('#editRequest').onclick=()=>requestConfirmModal.close();document.querySelector('#closeRequestConfirm').onclick=()=>requestConfirmModal.close();document.querySelector('#confirmRequest').onclick=()=>{
+      const item = pendingBookingRequest;
+      const account = window.roomlyAccount;
+      if (!item?.bookingForm || !account?.id || account.id !== item.bookingForm.accountId) {
+        requestConfirmModal.close();
+        toast('กรุณาเข้าสู่ระบบด้วยบัญชีผู้จอง แล้วส่งคำขอใหม่');
+        return;
+      }
+      const entries = [...readBookingHistory(),item];
+      try {
+        localStorage.setItem(bookingHistoryKey,JSON.stringify(entries));
+      } catch {
+        toast('บันทึกคำขอไม่สำเร็จ กรุณาตรวจสอบพื้นที่จัดเก็บก่อนลองอีกครั้ง');
+        return;
+      }
+      sessionBookingHistory = entries;
+      pendingBookingRequest = null;
+      requestChannel?.postMessage({type:'new-request',id:item.id});
+      requestConfirmModal.close();
+      close();
+      renderHistory();
+      renderReview();
+      updateReviewNav();
+      requestSuccessModal.showModal();
+    };const closeSuccess=()=>requestSuccessModal.close();document.querySelector('#closeRequestSuccess').onclick=closeSuccess;document.querySelector('#successClose').onclick=closeSuccess;document.querySelector('#successViewHistory').onclick=()=>{closeSuccess();setView('history','#history')};requestSuccessModal.addEventListener('click',event=>{if(event.target===requestSuccessModal)closeSuccess()});const issueQuoteModal=document.querySelector('#issueQuoteModal'),closeIssueQuote=()=>issueQuoteModal.close();document.querySelector('#closeIssueQuote').onclick=closeIssueQuote;document.querySelector('#cancelIssueQuote').onclick=closeIssueQuote;issueQuoteModal.addEventListener('click',event=>{if(event.target===issueQuoteModal)closeIssueQuote()});document.querySelector('#issueQuoteButton').onclick=()=>{const id=document.querySelector('#issueQuoteButton').dataset.requestId,entries=readBookingHistory(),record=entries.find(item=>item.id===id);if(!record)return;if(record.status!=='quoted'){record.status='quoted';record.quoteIssuedAt=new Date().toISOString();sessionBookingHistory=entries;try{localStorage.setItem(bookingHistoryKey,JSON.stringify(entries))}catch{}}closeIssueQuote();renderHistory();renderReview();updateReviewNav();toast('ออกใบเสนอราคาและอัปเดตสถานะแล้ว',5000)};
     document.querySelector('#addQuoteCharge').onclick=()=>addQuoteChargeRow();document.querySelector('#issueQuoteButton').onclick=()=>{const id=document.querySelector('#issueQuoteButton').dataset.requestId,entries=readBookingHistory(),record=entries.find(item=>item.id===id);if(!record||record.id!==quoteDraftRecord?.id){toast('ไม่พบคำขอนี้ในประวัติ กรุณาปิดแล้วเปิดคำขออีกครั้ง');return}if(roleSelect.value!=='admin'||(record.status||'pending')!==(quoteDraftRecord.status||'pending')){toast('สถานะใบเสนอราคาเปลี่ยนแล้ว กรุณาปิดและเปิดคำขออีกครั้ง');return}const charges=readQuoteChargeRows();if(quoteDraftBaseItems.some(row=>!Number.isFinite(Number(row.amount))||Number(row.amount)<0)){toast('กรอกจำนวนเงินของทุกรายการให้ถูกต้องก่อนออกใบเสนอราคา');return}if(charges.some(charge=>!charge.description||!Number.isFinite(charge.amount)||charge.amount<0)){toast('กรอกรายละเอียดและจำนวนเงินของรายการพิเศษให้ครบก่อนออกใบเสนอราคา');return}const baseItems=quoteDraftBaseItems.map(row=>({...row,amount:Number(row.amount)})),baseTotal=baseItems.reduce((sum,row)=>sum+row.amount,0);record.baseTotal=baseTotal;record.specialCharges=charges;record.priceItems=[...baseItems,...charges.map(charge=>({label:`ค่าบริการพิเศษ: ${charge.description}`,amount:charge.amount}))];record.total=baseTotal+charges.reduce((sum,charge)=>sum+charge.amount,0);record.status='quoted';record.quoteIssuedAt=new Date().toISOString();sessionBookingHistory=entries;try{localStorage.setItem(bookingHistoryKey,JSON.stringify(entries))}catch{toast('บันทึกใบเสนอราคาไว้ในหน้านี้แล้ว แต่เบราว์เซอร์ไม่เก็บข้อมูลถาวร')}currentQuoteRecord=record;quoteDraftRecord=record;closeIssueQuote();renderHistory();renderReview();updateReviewNav();setView('quotation')};document.querySelector('#quotationBack').onclick=()=>setView(roleSelect.value==='executive'?'management':'review',roleSelect.value==='executive'?'#management':'#review');document.querySelector('#printQuotation').onclick=()=>downloadUniversityQuotation('pdf');document.querySelector('#downloadQuoteWord').onclick=()=>downloadUniversityQuotation('docx');
     document.querySelector('#editQuotationExtras').onclick=()=>{if(currentQuoteRecord)editIssuedQuote(currentQuoteRecord.id)};document.querySelector('#sendToManagement').onclick=()=>{if(!currentQuoteRecord)return;const entries=readBookingHistory(),record=entries.find(item=>item.id===currentQuoteRecord.id);if(!record)return;if(record.status!=='awaiting_management'){record.status='awaiting_management';record.managementSentAt=new Date().toISOString();sessionBookingHistory=entries;try{localStorage.setItem(bookingHistoryKey,JSON.stringify(entries))}catch{toast('บันทึกสถานะส่งฝ่ายบริหารไว้ในหน้านี้แล้ว')}requestChannel?.postMessage({type:'updated'});renderHistory();renderReview();updateReviewNav();updateManagementNav();toast('ส่งใบเสนอราคาให้ฝ่ายบริหารแล้ว · รอฝ่ายบริหารส่งเอกสารกลับมา',5000)}syncManagementButton()};function syncManagementButton(){const button=document.querySelector('#sendToManagement');if(!button)return;const waiting=currentQuoteRecord?.status==='awaiting_management';button.textContent=waiting?'รอฝ่ายบริหารส่งเอกสารกลับมา':'ส่งให้ฝ่ายบริหาร';button.disabled=waiting}const oldRenderQuotation=renderQuotation;renderQuotation=function(item){oldRenderQuotation(item);const isExecutive=roleSelect.value==='executive',isComplete=item.status==='management_approved';document.querySelector('#executiveSignaturePanel').hidden=!isExecutive;document.querySelector('#editQuotationExtras').hidden=isExecutive||isComplete;document.querySelector('#sendToManagement').hidden=isExecutive||isComplete;const block=document.querySelector('#managementSignatureBlock'),image=document.querySelector('#managementSignatureImage'),line=document.querySelector('#managementSignatureLine');block.hidden=!item.managementSignature;image.src=item.managementSignature||'';line.hidden=!!item.managementSignature;syncManagementButton()};
     let toastTimer;function toast(t,duration=3000){const el=document.querySelector('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),duration)}render();
@@ -618,8 +753,8 @@
     let managementStatusTab='awaiting_management';function updateManagementNav(){const records=readBookingHistory(),pending=records.filter(item=>item.status==='awaiting_management').length,approved=records.filter(item=>item.status==='management_approved').length,nav=document.querySelector('#managementNav'),badge=document.querySelector('#managementCount');nav.hidden=roleSelect.value!=='executive';badge.hidden=!pending;badge.textContent=String(pending);document.querySelector('#managementPendingTabCount').textContent=String(pending);document.querySelector('#managementApprovedTabCount').textContent=String(approved)}
     function renderManagementQueue(){const records=readBookingHistory(),items=records.filter(item=>item.status===managementStatusTab).sort((a,b)=>new Date((managementStatusTab==='management_approved'?b.managementApprovedAt:b.managementSentAt)||b.createdAt)-new Date((managementStatusTab==='management_approved'?a.managementApprovedAt:a.managementSentAt)||a.createdAt)),empty=document.querySelector('#managementEmpty'),list=document.querySelector('#managementList'),pendingTab=managementStatusTab==='awaiting_management';document.querySelectorAll('[data-management-tab]').forEach(tab=>tab.classList.toggle('active',tab.dataset.managementTab===managementStatusTab));document.querySelector('#managementEmptyTitle').textContent=pendingTab?'ไม่มีรายการรออนุมัติ':'ยังไม่มีรายการที่อนุมัติแล้ว';document.querySelector('#managementEmptyDescription').textContent=pendingTab?'รายการที่แอดมินส่งให้ฝ่ายบริหารจะแสดงที่นี่':'เอกสารที่เซ็นรับรองแล้วจะแสดงที่นี่';empty.hidden=items.length>0;list.hidden=!items.length;if(!items.length){list.replaceChildren();return}list.innerHTML=items.map(item=>`<article class="booking-history-card"><div class="booking-history-top"><div><span class="booking-status-pill ${pendingTab?'':'approved'}">${pendingTab?'รออนุมัติ':'อนุมัติแล้ว'}</span><h2>${escapeHTML(item.roomName)}</h2><p class="booking-history-meta">คำขอ ${escapeHTML(item.id)} · ${escapeHTML(roleLabels[item.role]||item.role)}</p></div><div class="booking-history-total">${money(item.total)}</div></div><p class="booking-history-dates">วันที่ ${escapeHTML(item.startDate)} – ${escapeHTML(item.endDate)} · เวลา ${escapeHTML(item.startTime)}–${escapeHTML(item.endTime)}</p><div class="request-summary"><strong>รายละเอียดรายการในใบเสนอราคา</strong><br>${(item.priceItems||[]).map(row=>`${escapeHTML(row.label)} · ${money(row.amount)}`).join('<br>')}<br><strong>${pendingTab?'ส่งให้ฝ่ายบริหารเมื่อ '+escapeHTML(displayDateTime(item.managementSentAt||item.createdAt)):'ลงนามอนุมัติเมื่อ '+escapeHTML(displayDateTime(item.managementApprovedAt||item.createdAt))}</strong>${!pendingTab&&item.signedCopy?'<br><strong>มีสำเนาใบเสนอราคาที่ลงนามเก็บไว้แล้ว</strong>':''}</div><div class="booking-history-footer"><span>${pendingTab?'รอตรวจสอบและลงนาม':'ตรวจสอบสำเนาที่เซ็นแล้ว หรือกลับไปแก้ลายเซ็นได้'}</span><button class="solid" type="button" data-management-open="${escapeHTML(item.id)}">${pendingTab?'เปิดใบเสนอราคา':'ตรวจสอบ / แก้ไขลายเซ็น'}</button></div></article>`).join('');list.querySelectorAll('[data-management-open]').forEach(button=>button.addEventListener('click',()=>{currentQuoteRecord=readBookingHistory().find(item=>item.id===button.dataset.managementOpen);if(currentQuoteRecord){executiveSignatureData='';executiveContext.clearRect(0,0,executiveCanvas.width,executiveCanvas.height);setView('quotation');if(currentQuoteRecord.managementSignature){const image=new Image();image.onload=()=>{executiveContext.drawImage(image,0,0,executiveCanvas.width,executiveCanvas.height);executiveSignatureData=executiveCanvas.toDataURL('image/png')};image.src=currentQuoteRecord.managementSignature}}}))}document.querySelectorAll('[data-management-tab]').forEach(tab=>tab.addEventListener('click',()=>{managementStatusTab=tab.dataset.managementTab;renderManagementQueue()}))
     const setViewBeforeManagement=setView;setView=function(view,target){const managementView=document.querySelector('#managementView');if(view==='management'){if(roleSelect.value!=='executive'){setViewBeforeManagement('booking','#rooms');return}document.querySelector('#tourView').hidden=true;document.querySelector('#bookingView').hidden=true;document.querySelector('#historyView').hidden=true;document.querySelector('#reviewView').hidden=true;document.querySelector('#quotationView').hidden=true;managementView.hidden=false;document.querySelectorAll('.nav [data-view]').forEach(link=>link.classList.toggle('active',link.dataset.view==='management'));clearInterval(slideTimer);window.scrollTo({top:0,behavior:'smooth'});renderManagementQueue();updateManagementNav();return}managementView.hidden=true;return setViewBeforeManagement(view,target)};
-    const renderHistoryBeforeManagement=renderHistory;renderHistory=function(){renderHistoryBeforeManagement();const records=readBookingHistory().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));document.querySelectorAll('#historyList .booking-history-card').forEach((card,index)=>{const item=records[index];if(!item)return;const pill=card.querySelector('.booking-status-pill'),stages=card.querySelectorAll('.booking-stage');if(item.status==='awaiting_management'){pill.textContent='รอฝ่ายบริหารส่งเอกสารกลับมา';pill.classList.add('current');if(stages[2]){stages[2].textContent='● รอฝ่ายบริหารส่งเอกสารกลับมา';stages[2].classList.add('current')}}else if(item.status==='management_approved'){pill.textContent='ผู้บริหารอนุมัติแล้ว';pill.classList.add('approved');if(stages[2]){stages[2].textContent='✓ อนุมัติการใช้งานแล้ว';stages[2].classList.add('done')}}else if(['awaiting_finance','finance_returned'].includes(item.status)){pill.textContent='ผู้บริหารอนุมัติแล้ว';pill.classList.add('approved');if(stages[2]){stages[2].textContent='✓ อนุมัติการใช้งานแล้ว';stages[2].classList.add('done')}}else if(item.status==='quote_sent'){pill.textContent='จองสำเร็จ · รอชำระเงิน';pill.classList.add('approved');if(stages[2]){stages[2].textContent='✓ ใบเสนอราคาพร้อมพิมพ์ · ขั้นตอนถัดไปชำระเงิน';stages[2].classList.add('done')}const footer=card.querySelector('.booking-history-footer'),button=document.createElement('button');button.className='solid';button.type='button';button.textContent='พิมพ์ใบเสนอราคา';button.addEventListener('click',()=>{currentQuoteRecord=readBookingHistory().find(record=>record.id===item.id);if(currentQuoteRecord)setView('quotation')});footer.append(button)}});updateManagementNav();updateFinanceNav()};
-    const renderHistoryAdminFlow=renderHistory;renderHistory=function(){renderHistoryAdminFlow();if(roleSelect.value!=='admin')return;const records=readBookingHistory().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));document.querySelectorAll('#historyList .booking-history-card').forEach((card,index)=>{const item=records[index];if(!item||!['management_approved','awaiting_finance','finance_returned','quote_sent'].includes(item.status))return;card.querySelector('[data-history-status]')?.closest('label')?.remove();if(['management_approved','awaiting_finance','finance_returned'].includes(item.status)){const button=document.createElement('button');button.className='solid';button.type='button';button.textContent='ส่งใบเสนอราคา';button.addEventListener('click',()=>openQuoteIssue(item.id));card.querySelector('.booking-history-footer')?.append(button)}})};
+    const renderHistoryBeforeManagement=renderHistory;renderHistory=function(){renderHistoryBeforeManagement();const records=visibleBookingHistory().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));document.querySelectorAll('#historyList .booking-history-card').forEach((card,index)=>{const item=records[index];if(!item)return;const pill=card.querySelector('.booking-status-pill'),stages=card.querySelectorAll('.booking-stage');if(item.status==='awaiting_management'){pill.textContent='รอฝ่ายบริหารส่งเอกสารกลับมา';pill.classList.add('current');if(stages[2]){stages[2].textContent='● รอฝ่ายบริหารส่งเอกสารกลับมา';stages[2].classList.add('current')}}else if(item.status==='management_approved'){pill.textContent='ผู้บริหารอนุมัติแล้ว';pill.classList.add('approved');if(stages[2]){stages[2].textContent='✓ อนุมัติการใช้งานแล้ว';stages[2].classList.add('done')}}else if(['awaiting_finance','finance_returned'].includes(item.status)){pill.textContent='ผู้บริหารอนุมัติแล้ว';pill.classList.add('approved');if(stages[2]){stages[2].textContent='✓ อนุมัติการใช้งานแล้ว';stages[2].classList.add('done')}}else if(item.status==='quote_sent'){pill.textContent='จองสำเร็จ · รอชำระเงิน';pill.classList.add('approved');if(stages[2]){stages[2].textContent='✓ ใบเสนอราคาพร้อมพิมพ์ · ขั้นตอนถัดไปชำระเงิน';stages[2].classList.add('done')}const footer=card.querySelector('.booking-history-footer'),button=document.createElement('button');button.className='solid';button.type='button';button.textContent='พิมพ์ใบเสนอราคา';button.addEventListener('click',()=>{currentQuoteRecord=readBookingHistory().find(record=>record.id===item.id);if(currentQuoteRecord)setView('quotation')});footer.append(button)}});updateManagementNav();updateFinanceNav()};
+    const renderHistoryAdminFlow=renderHistory;renderHistory=function(){renderHistoryAdminFlow();if(roleSelect.value!=='admin')return;const records=visibleBookingHistory().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));document.querySelectorAll('#historyList .booking-history-card').forEach((card,index)=>{const item=records[index];if(!item||!['management_approved','awaiting_finance','finance_returned','quote_sent'].includes(item.status))return;card.querySelector('[data-history-status]')?.closest('label')?.remove();if(['management_approved','awaiting_finance','finance_returned'].includes(item.status)){const button=document.createElement('button');button.className='solid';button.type='button';button.textContent='ส่งใบเสนอราคา';button.addEventListener('click',()=>openQuoteIssue(item.id));card.querySelector('.booking-history-footer')?.append(button)}})};
     const renderReviewBeforeManagement=renderReview;renderReview=function(){renderReviewBeforeManagement();const records=readBookingHistory().sort((a,b)=>((a.status||'pending')==='pending'?0:1)-((b.status||'pending')==='pending'?0:1)||new Date(b.createdAt)-new Date(a.createdAt));document.querySelectorAll('#reviewList .review-card').forEach((card,index)=>{const item=records[index];if(!item||!['awaiting_management','management_approved','awaiting_finance','finance_returned','quote_sent'].includes(item.status))return;const tag=card.querySelector('.review-tag'),stage=card.querySelectorAll('.booking-stage')[2],button=card.querySelector('[data-issue-quote]'),labels={awaiting_management:'รอฝ่ายบริหารส่งเอกสารกลับมา',management_approved:'ผู้บริหารอนุมัติแล้ว',awaiting_finance:'ผู้บริหารอนุมัติแล้ว',finance_returned:'ผู้บริหารอนุมัติแล้ว',quote_sent:'ส่งใบเสนอราคาให้ผู้จองแล้ว'};if(tag)tag.textContent=labels[item.status];if(stage){stage.textContent=item.status==='awaiting_management'?'● รอฝ่ายบริหารส่งเอกสารกลับมา':['awaiting_finance','finance_returned'].includes(item.status)?'✓ ผู้บริหารอนุมัติแล้ว':item.status==='quote_sent'?'✓ ส่งใบเสนอราคาให้ผู้จองแล้ว':'✓ อนุมัติการใช้งานแล้ว';stage.classList.add(['awaiting_management','awaiting_finance'].includes(item.status)?'current':'done')}if(button)button.textContent='ดูรายการ'})}
     let reviewQueueTab='active';const renderReviewWithTabs=renderReview;renderReview=function(){const readAll=readBookingHistory,records=readAll(),isDone=item=>['management_approved','awaiting_finance','finance_returned','quote_sent'].includes(item.status),filtered=records.filter(item=>reviewQueueTab==='completed'?isDone(item):!isDone(item));readBookingHistory=()=>filtered;renderReviewWithTabs();readBookingHistory=readAll;document.querySelectorAll('[data-review-tab]').forEach(tab=>tab.classList.toggle('active',tab.dataset.reviewTab===reviewQueueTab));document.querySelectorAll('#reviewList [data-issue-quote]').forEach(button=>{const item=filtered.find(record=>record.id===button.dataset.issueQuote);if(['management_approved','awaiting_finance','finance_returned'].includes(item?.status))button.textContent='ส่งใบเสนอราคา';else if(item?.status==='quote_sent')button.textContent='ดูใบเสนอราคา'})};document.querySelectorAll('[data-review-tab]').forEach(tab=>tab.addEventListener('click',()=>{reviewQueueTab=tab.dataset.reviewTab;renderReview()}));const originalReviewNav=updateReviewNav;updateReviewNav=function(){originalReviewNav();const records=readBookingHistory(),nav=document.querySelector('#reviewNav'),isDone=item=>['management_approved','awaiting_finance','finance_returned','quote_sent'].includes(item.status);nav.firstChild.textContent='รับคำขอ ';document.querySelector('#reviewActiveCount').textContent=String(records.filter(item=>!isDone(item)).length);document.querySelector('#reviewCompletedCount').textContent=String(records.filter(isDone).length)};
     const baseSetView=setView;setView=function(view,target){const reviewView=document.querySelector('#reviewView'),quotationView=document.querySelector('#quotationView');if(view==='quotation'){if(!['admin','executive'].includes(roleSelect.value)){baseSetView('booking','#rooms');return}document.querySelector('#tourView').hidden=true;document.querySelector('#bookingView').hidden=true;document.querySelector('#historyView').hidden=true;document.querySelector('#managementView').hidden=true;reviewView.hidden=true;quotationView.hidden=false;document.querySelectorAll('.nav [data-view]').forEach(link=>link.classList.remove('active'));clearInterval(slideTimer);window.scrollTo({top:0,behavior:'smooth'});renderQuotation(currentQuoteRecord);return}quotationView.hidden=true;if(view!=='review'){reviewView.hidden=true;return baseSetView(view,target)}if(roleSelect.value!=='admin'){baseSetView('booking','#rooms');return}document.querySelector('#tourView').hidden=true;document.querySelector('#bookingView').hidden=true;document.querySelector('#historyView').hidden=true;reviewView.hidden=false;document.querySelectorAll('.nav [data-view]').forEach(link=>link.classList.toggle('active',link.dataset.view==='review'));clearInterval(slideTimer);window.scrollTo({top:0,behavior:'smooth'});renderReview();updateReviewNav()}
@@ -638,7 +773,7 @@
     const wfStatuses={quoteSent:'quote_sent_to_customer',customerAck:'customer_acknowledged',managementWait:'awaiting_management',managementReturn:'management_returned',managementApproved:'management_approved',financeWait:'awaiting_finance',invoiceReturned:'finance_returned',invoiceSent:'invoice_sent',paymentSubmitted:'payment_submitted',receiptWait:'awaiting_receipt',receiptReturned:'receipt_returned',receiptSent:'receipt_sent'};
     const wfOriginalRenderReview=renderReview,wfOriginalRenderHistory=renderHistory,wfOriginalRenderFinance=renderFinanceQueue,wfOriginalUpdateFinance=updateFinanceNav,wfOriginalRenderQuotation=renderQuotation,wfOriginalSetView=setView;
     function wfDate(value){return value?displayDateTime(value):'-'}
-    function wfCommit(id,mutate,message){const records=readBookingHistory(),item=records.find(row=>row.id===id);if(!item||mutate(item)===false)return;sessionBookingHistory=records;try{localStorage.setItem(bookingHistoryKey,JSON.stringify(records))}catch{toast('บันทึกในหน้านี้แล้ว แต่พื้นที่จัดเก็บเบราว์เซอร์อาจไม่พอ')}requestChannel?.postMessage({type:'updated'});renderHistory();renderReview();updateReviewNav();updateManagementNav();updateFinanceNav();if(!document.querySelector('#managementView').hidden)renderManagementQueue();if(!document.querySelector('#financeView').hidden)renderFinanceQueue();if(message)toast(message,5500)}
+    function wfCommit(id,mutate,message){const records=readBookingHistory(),item=records.find(row=>row.id===id);if(!item||item.status==='cancelled'||mutate(item)===false)return;sessionBookingHistory=records;try{localStorage.setItem(bookingHistoryKey,JSON.stringify(records))}catch{toast('บันทึกในหน้านี้แล้ว แต่พื้นที่จัดเก็บเบราว์เซอร์อาจไม่พอ')}requestChannel?.postMessage({type:'updated'});renderHistory();renderReview();updateReviewNav();updateManagementNav();updateFinanceNav();if(!document.querySelector('#managementView').hidden)renderManagementQueue();if(!document.querySelector('#financeView').hidden)renderFinanceQueue();if(message)toast(message,5500)}
     function wfDownloadLink(label, file, id, key) {
       if (!file?.dataUrl) return '';
       const button = format => '<button class="plain" type="button" data-roomly-download="' + format +
@@ -652,6 +787,7 @@
       if (role === 'admin') return true;
       if (role === 'finance') return key === 'paymentSlip' &&
         ['awaiting_receipt','receipt_returned','receipt_sent'].includes(item.status);
+      if (window.roomlyAccount && item.bookingAccountId !== window.roomlyAccount.id) return false;
       if (!['internal','external'].includes(role) || item.role !== role) return false;
       if (key === 'receiptDocument') return item.status === 'receipt_sent';
       return key === 'financeDocument' && (!!item.invoiceSentAt || ['invoice_sent','payment_submitted','awaiting_receipt','receipt_returned','receipt_sent'].includes(item.status));
@@ -681,7 +817,7 @@
       if (button) downloadBookingFile(button);
     });
 
-    function wfStatusLabel(item){if(item.status===quoteRevisionStatus)return 'ยกเลิกใบเสนอราคาฉบับเดิม · รอออกฉบับแก้ไข';if(wfCanSendToManagement(item)&&!['quoted','finance_correction_requested'].includes(item.status))return 'รอแอดมินส่งใบเสนอราคาให้ฝ่ายบริหาร';const labels={pending:'คำขอใหม่ · รอแอดมินออกใบเสนอราคา',quoted:'รอแอดมินส่งใบเสนอราคาให้ฝ่ายบริหาร',quote_sent_to_customer:'รอผู้จองเซ็นรับทราบใบเสนอราคา',customer_acknowledged:'ผู้เช่าเซ็นรับทราบแล้ว · รอแอดมินส่งฝ่ายการเงิน',awaiting_management:'รอฝ่ายบริหารตรวจสอบและลงนาม',management_returned:'ฝ่ายบริหารตีกลับ · รอแอดมินแก้ไข',management_approved:'ผู้บริหารลงนามแล้ว · รอแอดมินส่งให้ผู้เช่า',awaiting_finance:'ฝ่ายการเงินกำลังจัดทำใบแจ้งหนี้',finance_returned:'ฝ่ายการเงินส่งใบแจ้งหนี้กลับแล้ว',invoice_sent:'ส่งใบแจ้งหนี้แล้ว · รอชำระเงิน',payment_submitted:'ได้รับสลิป · รอแอดมินตรวจสอบ',awaiting_receipt:'ชำระเงินผ่านการตรวจสอบ · รอฝ่ายการเงินออกใบเสร็จ',receipt_returned:'ฝ่ายการเงินส่งใบเสร็จกลับแล้ว',receipt_sent:'เสร็จสิ้น · ส่งใบเสร็จให้ผู้จองแล้ว',rejected:'ไม่อนุมัติ'};return labels[item.status||'pending']||'กำลังดำเนินการ'}
+    function wfStatusLabel(item){if(item.status==='cancelled')return 'ยกเลิกคำขอจองแล้ว';if(item.status===quoteRevisionStatus)return 'ยกเลิกใบเสนอราคาฉบับเดิม · รอออกฉบับแก้ไข';if(wfCanSendToManagement(item)&&!['quoted','finance_correction_requested'].includes(item.status))return 'รอแอดมินส่งใบเสนอราคาให้ฝ่ายบริหาร';const labels={pending:'คำขอใหม่ · รอแอดมินออกใบเสนอราคา',quoted:'รอแอดมินส่งใบเสนอราคาให้ฝ่ายบริหาร',quote_sent_to_customer:'รอผู้จองเซ็นรับทราบใบเสนอราคา',customer_acknowledged:'ผู้เช่าเซ็นรับทราบแล้ว · รอแอดมินส่งฝ่ายการเงิน',awaiting_management:'รอฝ่ายบริหารตรวจสอบและลงนาม',management_returned:'ฝ่ายบริหารตีกลับ · รอแอดมินแก้ไข',management_approved:'ผู้บริหารลงนามแล้ว · รอแอดมินส่งให้ผู้เช่า',awaiting_finance:'ฝ่ายการเงินกำลังจัดทำใบแจ้งหนี้',finance_returned:'ฝ่ายการเงินส่งใบแจ้งหนี้กลับแล้ว',invoice_sent:'ส่งใบแจ้งหนี้แล้ว · รอชำระเงิน',payment_submitted:'ได้รับสลิป · รอแอดมินตรวจสอบ',awaiting_receipt:'ชำระเงินผ่านการตรวจสอบ · รอฝ่ายการเงินออกใบเสร็จ',receipt_returned:'ฝ่ายการเงินส่งใบเสร็จกลับแล้ว',receipt_sent:'เสร็จสิ้น · ส่งใบเสร็จให้ผู้จองแล้ว',rejected:'ไม่อนุมัติ'};return labels[item.status||'pending']||'กำลังดำเนินการ'}
     function wfHasManagementSignature(item) {
       return Boolean(item.managementSignature || item.signedCopy?.signature);
     }
@@ -767,14 +903,277 @@
     };
 
     function wfAdminAction(item){const status=item.status||'pending';if(status==='pending')return['ออกใบเสนอราคา',()=>openQuoteIssue(item.id)];if(status==='quoted')return['เปิดใบเสนอราคา',()=>{currentQuoteRecord=item;setView('quotation')}];if(wfCanSendToManagement(item))return['ส่งให้ฝ่ายบริหาร',()=>wfSendForApproval(item.id)];if([wfStatuses.managementReturn,quoteRevisionStatus].includes(status))return['แก้ไขและออกใบเสนอราคาใหม่',()=>editIssuedQuote(item.id)];if(status==='management_approved')return['ส่งใบเสนอราคาให้ผู้เช่า',()=>wfSendApprovedQuote(item.id)];if(status==='customer_acknowledged')return['ส่งให้ฝ่ายการเงิน',()=>wfCommit(item.id,row=>{row.status=wfStatuses.financeWait;row.financeSentAt=new Date().toISOString()},'ส่งเอกสารที่ผู้บริหารเซ็นแล้วให้ฝ่ายการเงิน')];if(status==='finance_correction_requested')return['ส่งเอกสารกลับฝ่ายการเงิน',()=>wfCommit(item.id,row=>{row.status=wfStatuses.financeWait;row.financeSentAt=new Date().toISOString();row.financeReturnNote=''},'ส่งเอกสารที่แก้ไขกลับฝ่ายการเงินแล้ว')];if(status==='finance_returned')return['ส่งใบแจ้งหนี้ให้ผู้จอง',()=>wfCommit(item.id,row=>{row.status=wfStatuses.invoiceSent;row.invoiceSentAt=new Date().toISOString()},'ส่งใบแจ้งหนี้ให้ผู้จองแล้ว')];if(status==='payment_submitted')return['ยืนยันยอดและส่งฝ่ายการเงิน',()=>wfCommit(item.id,row=>{row.status=wfStatuses.receiptWait;row.paymentVerifiedAt=new Date().toISOString()},'ยืนยันการชำระและส่งให้ฝ่ายการเงินออกใบเสร็จ')];if(status==='receipt_returned')return['ส่งใบเสร็จให้ผู้จอง',()=>wfCommit(item.id,row=>{row.status=wfStatuses.receiptSent;row.receiptSentAt=new Date().toISOString()},'ส่งใบเสร็จให้ผู้จองแล้ว')];if(status==='invoice_sent')return['ดูใบแจ้งหนี้',()=>{currentQuoteRecord=item;setView('quotation')}];if(status==='receipt_sent')return['ดูรายการ',()=>{currentQuoteRecord=item;setView('quotation')}];return['ดูใบเสนอราคา',()=>{currentQuoteRecord=item;setView('quotation')}]}
-    function wfRenderAdminQueue(){const all=readBookingHistory().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)),done=item=>['receipt_sent','rejected'].includes(item.status),records=all.filter(item=>reviewQueueTab==='completed'?done(item):!done(item)),empty=document.querySelector('#reviewEmpty'),list=document.querySelector('#reviewList');document.querySelectorAll('[data-review-tab]').forEach(tab=>tab.classList.toggle('active',tab.dataset.reviewTab===reviewQueueTab));document.querySelector('#reviewActiveCount').textContent=String(all.filter(item=>!done(item)).length);document.querySelector('#reviewCompletedCount').textContent=String(all.filter(done).length);empty.hidden=records.length>0;list.hidden=!records.length;if(!records.length){list.replaceChildren();return}list.innerHTML=records.map(item=>{const action=wfAdminAction(item),ack=item.customerSignature?'<br><strong>มีลายเซ็นรับทราบของผู้จองแล้ว</strong>':'',note=(item.managementReturnNote||item.financeReturnNote)?`<br><strong>เหตุผลที่ตีกลับ:</strong> ${escapeHTML(item.managementReturnNote||item.financeReturnNote)}`:'',docs=[wfDownloadLink('ใบแจ้งหนี้',item.financeDocument,item.id,'financeDocument'),wfDownloadLink('สลิปชำระเงิน',item.paymentSlip,item.id,'paymentSlip'),wfDownloadLink('ใบเสร็จ',item.receiptDocument,item.id,'receiptDocument')].filter(Boolean).join(' · ');return `<article class="booking-history-card review-card"><div class="review-head"><div><span class="review-tag">${escapeHTML(wfStatusLabel(item))}</span><h2 style="margin:9px 0 0">${escapeHTML(item.roomName)}</h2><p class="booking-history-meta">คำขอ ${escapeHTML(item.id)} · ${escapeHTML(roleLabels[item.role]||item.role)} · ${escapeHTML(wfDate(item.createdAt))}</p></div><div class="booking-history-total">${money(item.total)}</div></div><p class="booking-history-dates"><strong>วันและเวลา:</strong> ${escapeHTML(item.startDate)} – ${escapeHTML(item.endDate)} · ${escapeHTML(item.startTime)}–${escapeHTML(item.endTime)}</p><div class="request-summary">${bookingActivitySummary(item)}<strong>รายละเอียดราคา</strong><br>${(item.priceItems||[]).map(row=>`${escapeHTML(row.label)} · ${money(row.amount)}`).join('<br>')}${ack}${note}${docs?`<br>${docs}`:''}</div><div class="booking-history-footer"><span>สถานะ: ${escapeHTML(wfStatusLabel(item))}</span><div class="quotation-tool-actions">${item.status==='payment_submitted'?`<button class="plain" type="button" data-wf-return-slip="${escapeHTML(item.id)}">ตีกลับสลิป</button>`:''}${canCancelIssuedQuote(item)?`<button class="plain" type="button" data-wf-cancel-quote="${escapeHTML(item.id)}">ยกเลิกใบเสนอราคาเพื่อแก้ไข</button>`:''}<button class="solid" type="button" data-wf-admin-action="${escapeHTML(item.id)}">${escapeHTML(action[0])}</button></div></div></article>`}).join('');list.querySelectorAll('[data-wf-cancel-quote]').forEach(button=>button.onclick=()=>cancelIssuedQuote(button.dataset.wfCancelQuote));list.querySelectorAll('[data-wf-admin-action]').forEach(button=>button.onclick=()=>{const item=readBookingHistory().find(row=>row.id===button.dataset.wfAdminAction);if(item)wfAdminAction(item)[1]()});list.querySelectorAll('[data-wf-return-slip]').forEach(button=>button.onclick=()=>{const reason=prompt('ระบุเหตุผลที่ตีกลับสลิปให้ผู้จองแก้ไข (ไม่บังคับ)','');if(reason===null)return;wfCommit(button.dataset.wfReturnSlip,row=>{row.status=wfStatuses.invoiceSent;row.paymentReviewNote=reason;row.paymentSlip=null},'ตีกลับสลิปให้ผู้จองแก้ไขแล้ว')})}
+
+    function captureBookingForm(item,account) {
+      const profile = account?.profile || {};
+      if (!account?.id || account.id !== item.bookingAccountId || !profile.completedAt) return null;
+      const contact = {
+        fullName:profile.fullName || [profile.firstName,profile.lastName].filter(Boolean).join(' ') || account.name || '',
+        position:profile.position || '',
+        affiliation:profile.affiliation || '',
+        organization:profile.requesterOrganization || '',
+        phone:profile.phone || '',
+        email:profile.email || account.email || ''
+      };
+      if (['fullName','position','affiliation','phone','email'].some(key => !String(contact[key]).trim())) return null;
+      return {
+        version:2,
+        accountId:account.id,
+        customerType:rateGroup(),
+        contact,
+        priceItems:item.priceItems.map(({label,amount}) => ({label,amount})),
+        total:item.total
+      };
+    }
+
+    function bookingRequestPriceItems() {
+      return [...document.querySelectorAll('#priceRows .price-line')].map(row => ({
+        label:row.querySelector('span')?.textContent || '',
+        amount:Number((row.querySelector('strong')?.textContent || '').replace(/[^\d.-]/g,'')) || 0
+      }));
+    }
+
+    const bookingDocumentsDialog = document.querySelector('#bookingDocumentsDialog');
+    const bookingDocumentsQuote = document.querySelector('#bookingDocumentsQuote');
+    const bookingDocumentsForm = document.querySelector('#bookingDocumentsForm');
+    const bookingQuotePanel = document.querySelector('#bookingDocumentsQuotePanel');
+    const bookingFormPanel = document.querySelector('#bookingDocumentsFormPanel');
+    const bookingFormPages = document.querySelector('#bookingDocumentsPdfPages');
+    const bookingFormStatus = document.querySelector('#bookingDocumentsFormStatus');
+    const bookingFormDownload = document.querySelector('#bookingRequestPdfDownload');
+    const bookingQuoteAction = document.querySelector('#bookingDocumentsQuoteAction');
+    let bookingDocumentsId = null;    let bookingDocumentRequest = 0;
+    let bookingFormPreview = null;
+
+
+    function bookingHasContact(form) {
+      return ['fullName','position','affiliation','phone','email'].every(key => !!form?.contact?.[key]);
+    }
+
+    function withRecoveredBookingContact(item, profile) {
+      const form = bookingFormForPreview(item).bookingForm;
+      const contact = {};
+      for (const key of ['fullName','position','affiliation','organization','phone','email']) {
+        contact[key] = form.contact?.[key] || profile[key] || '';
+      }
+      return {...item, bookingForm:{
+        ...form, contact, contactRecovered:true,
+        customerType:form.customerType || profile.customerType
+      }};
+    }
+
+    function bookingQuoteState(item) {
+      switch (item.status || 'pending') {
+        case 'pending': return 'issue';
+        case 'management_returned':
+        case 'quotation_revision_requested': return 'revise';
+        case 'cancelled': return 'unavailable';
+        case 'rejected': return item.quoteIssuedAt ? 'view' : 'unavailable';
+        default: return 'view';
+      }
+    }
+
+    function bookingFormForPreview(item) {
+      if (item.bookingForm) return item;
+      return {...item, bookingForm:{
+        version:1,
+        reconstructed:true,
+        customerType:['internal','external'].includes(item.role) ? item.role : '',
+        contact:{},
+        priceItems:Array.isArray(item.priceItems) ? item.priceItems : [],
+        total:item.total
+      }};
+    }
+
+    function showBookingFormStatus(message = '') {
+      bookingFormStatus.textContent = message;
+      bookingFormStatus.hidden = !message;
+    }
+
+    function displayBookingQuote(item) {
+      const container = document.querySelector('#bookingDocumentsQuotePreview');
+      const state = bookingQuoteState(item);
+      bookingQuoteAction.hidden = state === 'unavailable';
+      bookingQuoteAction.textContent = {
+        issue:'ตรวจและออกใบเสนอราคา',
+        revise:'แก้ไขและออกใบเสนอราคาใหม่',
+        view:'เปิดหน้าจัดการใบเสนอราคา'
+      }[state] || '';
+      container.replaceChildren();
+      if (state === 'unavailable') {
+        const text = document.createElement('p');
+        text.textContent = 'คำขอนี้ยังไม่มีใบเสนอราคา';
+        container.append(text);
+        return;
+      }
+      const sheet = document.querySelector('#quotationPaper').cloneNode(true);
+      fillQuotationSheet(item,sheet,false);
+      for (const [containerId,imageId,lineId,signature] of [
+        ['#managementSignatureBlock','#managementSignatureImage','#managementSignatureLine',item.managementSignature],
+        [null,'#customerSignatureImage','#quotationCustomerSignatureLine',item.customerSignature]
+      ]) {
+        const image = sheet.querySelector(imageId);
+        if (signature) image.src = signature;
+        else image.removeAttribute('src');
+        image.hidden = !signature;
+        sheet.querySelector(lineId).hidden = !!signature;
+        if (containerId) sheet.querySelector(containerId).hidden = !signature;
+      }
+      sheet.querySelector('#quotationNumberInput').remove();
+      sheet.querySelector('label[for="quotationNumberInput"]').removeAttribute('for');
+      sheet.removeAttribute('id');
+      sheet.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+      container.append(sheet);
+    }
+
+    async function showBookingDocument(tab) {
+      if (roleSelect.value !== 'admin') return;
+      const item = readBookingHistory().find(record => record.id === bookingDocumentsId);
+      if (!item) return;      const showingForm = tab === 'form';
+      bookingDocumentsQuote.setAttribute('aria-pressed',String(!showingForm));
+      bookingDocumentsForm.setAttribute('aria-pressed',String(showingForm));
+      bookingQuotePanel.hidden = showingForm;
+      bookingFormPanel.hidden = !showingForm;
+      document.querySelector('.booking-document-main').scrollTop = 0;
+      if (!showingForm) {
+        displayBookingQuote(item);
+        return;
+      }
+
+      if (bookingFormPreview?.id === item.id) {
+        bookingFormDownload.disabled = false;
+        return;
+      }
+      bookingFormPages.replaceChildren();
+      bookingFormDownload.disabled = true;
+      showBookingFormStatus('กำลังเปิดแบบฟอร์ม…');
+      const request = ++bookingDocumentRequest;
+      let previewItem = bookingFormForPreview(item);
+      let contactMessage = '';
+      const canRecover = window.roomlyAccount?.role === 'admin' && typeof window.roomlyLoadBookingContact === 'function';
+      if (!bookingHasContact(previewItem.bookingForm) && !previewItem.bookingForm.contactRecovered) {
+        if (item.bookingAccountId && canRecover) {
+          try {
+            const profile = await window.roomlyLoadBookingContact(item.bookingAccountId);
+            if (profile) previewItem = withRecoveredBookingContact(previewItem,profile);
+            else contactMessage = 'ไม่พบโปรไฟล์ของบัญชีผู้จองที่ผูกกับคำขอนี้';
+          } catch (error) {
+            contactMessage = error.message;
+          }
+        } else {
+          contactMessage = 'คำขอเดิมไม่มีข้อมูลโปรไฟล์ผู้จองที่บันทึกไว้';
+        }
+      }
+      if (request !== bookingDocumentRequest || !bookingDocumentsDialog.open || roleSelect.value !== 'admin') return;
+      try {
+        const result = await roomlyDocuments.bookingRequestPreview(previewItem);
+        if (request !== bookingDocumentRequest || !bookingDocumentsDialog.open || roleSelect.value !== 'admin') return;
+        bookingFormPreview = {id:item.id, result};
+        result.pages.forEach((page,index) => {
+          page.setAttribute('role','img');
+          page.setAttribute('aria-label','แบบฟอร์มขอใช้บริการห้องประชุม หน้า '+(index+1));
+        });
+        bookingFormPages.replaceChildren(...result.pages);
+        bookingFormDownload.disabled = false;
+        showBookingFormStatus(contactMessage || (previewItem.bookingForm.contactRecovered ? 'ข้อมูลผู้ประสานงานดึงจากโปรไฟล์ที่บันทึกใน Supabase' : ''));
+      } catch {
+        if (request === bookingDocumentRequest) showBookingFormStatus('เปิดแบบฟอร์มไม่ได้ กรุณาตรวจว่าไฟล์แม่แบบอยู่ในโฟลเดอร์ Roomly');
+      }
+    }
+
+    function openBookingDocuments(id,initialTab='quote') {
+      if (roleSelect.value !== 'admin') return;
+      const item = readBookingHistory().find(record => record.id === id);
+      if (!item) return;
+      bookingDocumentRequest++;
+      bookingDocumentsId = item.id;
+      bookingFormPreview = null;
+      bookingFormPages.replaceChildren();
+      bookingFormDownload.disabled = true;
+      showBookingFormStatus();
+      document.querySelector('#bookingDocumentsReference').textContent = 'คำขอ ' + item.id + ' · ' + item.roomName;
+      if (!bookingDocumentsDialog.open) bookingDocumentsDialog.showModal();
+      showBookingDocument(initialTab);
+    }
+
+    bookingDocumentsQuote.onclick = () => showBookingDocument('quote');
+    bookingDocumentsForm.onclick = () => showBookingDocument('form');
+    bookingQuoteAction.onclick = () => {
+      if (roleSelect.value !== 'admin') return;
+      const item = readBookingHistory().find(record => record.id === bookingDocumentsId);
+      if (!item) return;
+      const state = bookingQuoteState(item);
+      if (state === 'unavailable') return;
+      bookingDocumentsDialog.close();
+      if (state === 'issue') openQuoteIssue(item.id);
+      else if (state === 'revise') editIssuedQuote(item.id);
+      else {
+        currentQuoteRecord = item;
+        setView('quotation');
+      }
+    };
+
+    bookingFormDownload.onclick = () => {
+      if (roleSelect.value !== 'admin' || !bookingFormPreview) return;
+      try {
+        roomlyDocuments.save(bookingFormPreview.result.toPdf(),'แบบฟอร์มขอใช้บริการห้องประชุม-'+bookingFormPreview.id+'.pdf');
+      } catch {
+        toast('ดาวน์โหลดแบบฟอร์ม PDF ไม่ได้');
+      }
+    };
+
+    bookingDocumentsDialog.addEventListener('close',() => {
+      if (bookingDocumentsDialog.open) return;
+      bookingDocumentRequest++;
+      bookingDocumentsId = null;
+      bookingFormPreview = null;
+      bookingFormPages.replaceChildren();
+    });
+
+    document.addEventListener('click',event => {
+      const cancel = event.target.closest('[data-admin-cancel-booking]');
+      if (cancel) { cancelBookingRequest(cancel.dataset.adminCancelBooking); return; }
+      const select = event.target.closest('[data-admin-booking-documents]');
+      if (select) openBookingDocuments(select.dataset.adminBookingDocuments);
+      const form = event.target.closest('[data-booking-request-pdf]');
+      if (form) openBookingDocuments(form.dataset.bookingRequestPdf,'form');
+    });
+
+
+    function canCancelBookingRequest(item) {
+      return roleSelect.value === 'admin' && !!item && [
+        'pending','quoted','awaiting_management','management_returned','management_approved',
+        'quote_sent_to_customer','customer_acknowledged','quotation_revision_requested'
+      ].includes(item.status || 'pending');
+    }
+
+    function cancelBookingRequest(id) {
+      const item = readBookingHistory().find(record => record.id === id);
+      if (!canCancelBookingRequest(item)) {
+        toast('คำขอนี้อยู่ในสถานะที่ยกเลิกจากหน้านี้ไม่ได้');
+        return;
+      }
+      if (!window.confirm('ยืนยันยกเลิกคำขอจอง ' + item.roomName + ' ใช่ไหม? ระบบจะเก็บรายการไว้ในประวัติ')) return;
+      wfCommit(id, record => {
+        if (!canCancelBookingRequest(record)) return false;
+        record.status = 'cancelled';
+        record.cancelledAt = new Date().toISOString();
+      },'ยกเลิกคำขอจองแล้ว');
+    }
+
+    function adminHasNextAction(item) {
+      return wfCanSendToManagement(item) && item.status !== 'quoted' ||
+        ['management_approved','finance_correction_requested','finance_returned','payment_submitted','receipt_returned'].includes(item.status);
+    }
+
+    function wfRenderAdminQueue(){const all=readBookingHistory().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)),done=item=>['receipt_sent','rejected','cancelled'].includes(item.status),records=all.filter(item=>reviewQueueTab==='completed'?done(item):!done(item)),empty=document.querySelector('#reviewEmpty'),list=document.querySelector('#reviewList');document.querySelectorAll('[data-review-tab]').forEach(tab=>tab.classList.toggle('active',tab.dataset.reviewTab===reviewQueueTab));document.querySelector('#reviewActiveCount').textContent=String(all.filter(item=>!done(item)).length);document.querySelector('#reviewCompletedCount').textContent=String(all.filter(done).length);empty.hidden=records.length>0;list.hidden=!records.length;if(!records.length){list.replaceChildren();return}list.innerHTML=records.map(item=>{const action=wfAdminAction(item),ack=item.customerSignature?'<br><strong>มีลายเซ็นรับทราบของผู้จองแล้ว</strong>':'',note=(item.managementReturnNote||item.financeReturnNote)?`<br><strong>เหตุผลที่ตีกลับ:</strong> ${escapeHTML(item.managementReturnNote||item.financeReturnNote)}`:'',docs=[wfDownloadLink('ใบแจ้งหนี้',item.financeDocument,item.id,'financeDocument'),wfDownloadLink('สลิปชำระเงิน',item.paymentSlip,item.id,'paymentSlip'),wfDownloadLink('ใบเสร็จ',item.receiptDocument,item.id,'receiptDocument')].filter(Boolean).join(' · ');return `<article class="booking-history-card review-card"><div class="review-head"><div><span class="review-tag">${escapeHTML(wfStatusLabel(item))}</span><h2 style="margin:9px 0 0">${escapeHTML(item.roomName)}</h2><p class="booking-history-meta">คำขอ ${escapeHTML(item.id)} · ${escapeHTML(roleLabels[item.role]||item.role)} · ${escapeHTML(wfDate(item.createdAt))}</p></div><div class="booking-history-total">${money(item.total)}</div></div><p class="booking-history-dates"><strong>วันและเวลา:</strong> ${escapeHTML(item.startDate)} – ${escapeHTML(item.endDate)} · ${escapeHTML(item.startTime)}–${escapeHTML(item.endTime)}</p><div class="request-summary">${bookingActivitySummary(item)}<strong>รายละเอียดราคา</strong><br>${(item.priceItems||[]).map(row=>`${escapeHTML(row.label)} · ${money(row.amount)}`).join('<br>')}${ack}${note}${docs?`<br>${docs}`:''}</div><div class="booking-history-footer"><span>สถานะ: ${escapeHTML(wfStatusLabel(item))}</span><div class="quotation-tool-actions">${canCancelBookingRequest(item)?`<button class="plain booking-cancel-button" type="button" data-admin-cancel-booking="${escapeHTML(item.id)}">ยกเลิกคำขอจอง</button>`:""}<button class="solid" type="button" data-admin-booking-documents="${escapeHTML(item.id)}">เข้าดู</button>${item.status==='payment_submitted'?`<button class="plain" type="button" data-wf-return-slip="${escapeHTML(item.id)}">ตีกลับสลิป</button>`:''}${canCancelIssuedQuote(item)?`<button class="plain" type="button" data-wf-cancel-quote="${escapeHTML(item.id)}">ยกเลิกใบเสนอราคาเพื่อแก้ไข</button>`:''}${adminHasNextAction(item)?`<button class="plain" type="button" data-wf-admin-action="${escapeHTML(item.id)}">${escapeHTML(action[0])}</button>`:""}</div></div></article>`}).join('');list.querySelectorAll('[data-wf-cancel-quote]').forEach(button=>button.onclick=()=>cancelIssuedQuote(button.dataset.wfCancelQuote));list.querySelectorAll('[data-wf-admin-action]').forEach(button=>button.onclick=()=>{const item=readBookingHistory().find(row=>row.id===button.dataset.wfAdminAction);if(item)wfAdminAction(item)[1]()});list.querySelectorAll('[data-wf-return-slip]').forEach(button=>button.onclick=()=>{const reason=prompt('ระบุเหตุผลที่ตีกลับสลิปให้ผู้จองแก้ไข (ไม่บังคับ)','');if(reason===null)return;wfCommit(button.dataset.wfReturnSlip,row=>{row.status=wfStatuses.invoiceSent;row.paymentReviewNote=reason;row.paymentSlip=null},'ตีกลับสลิปให้ผู้จองแก้ไขแล้ว')})}
     renderReview=function(){wfRenderAdminQueue()};
-    function wfUpdateReviewNav(){const records=readBookingHistory(),count=records.filter(item=>!['receipt_sent','rejected'].includes(item.status)).length,nav=document.querySelector('#reviewNav'),badge=document.querySelector('#reviewCount');nav.hidden=roleSelect.value!=='admin';badge.hidden=!count;badge.textContent=String(count);document.querySelector('#reviewActiveCount').textContent=String(count);document.querySelector('#reviewCompletedCount').textContent=String(records.length-count)}
+    function wfUpdateReviewNav(){const records=readBookingHistory(),count=records.filter(item=>!['receipt_sent','rejected','cancelled'].includes(item.status)).length,nav=document.querySelector('#reviewNav'),badge=document.querySelector('#reviewCount');nav.hidden=roleSelect.value!=='admin';badge.hidden=!count;badge.textContent=String(count);document.querySelector('#reviewActiveCount').textContent=String(count);document.querySelector('#reviewCompletedCount').textContent=String(records.length-count)}
     updateReviewNav=wfUpdateReviewNav;
     function wfUpload(input,callback){const file=input.files?.[0];if(!file)return;if(file.size>6*1024*1024){toast('ไฟล์ต้องมีขนาดไม่เกิน 6 MB');input.value='';return}const reader=new FileReader();reader.onload=()=>callback({name:file.name,type:file.type||'application/octet-stream',dataUrl:reader.result,uploadedAt:new Date().toISOString()});reader.readAsDataURL(file)}
     function wfRenderFinanceQueue(){const list=document.querySelector('#financeList'),records=readBookingHistory().filter(item=>[wfStatuses.financeWait,wfStatuses.receiptWait].includes(item.status)).sort((a,b)=>new Date(b.financeSentAt||b.paymentVerifiedAt||b.createdAt)-new Date(a.financeSentAt||a.paymentVerifiedAt||a.createdAt));if(!records.length){list.innerHTML='<div class="history-empty"><div class="history-icon">✓</div><h2>ไม่มีเอกสารรอดำเนินการ</h2><p>เอกสารจากแอดมินจะแสดงที่นี่</p></div>';return}list.innerHTML=records.map(item=>{const receipt=item.status===wfStatuses.receiptWait,isReceipt=receipt;return `<article class="booking-history-card"><div class="booking-history-top"><div><span class="booking-status-pill">${receipt?'รอออกใบเสร็จ':'รอทำใบแจ้งหนี้'}</span><h2>${escapeHTML(item.roomName)}</h2><p class="booking-history-meta">คำขอ ${escapeHTML(item.id)} · ผู้จอง ${escapeHTML(roleLabels[item.role]||item.role)}</p></div><div class="booking-history-total">${money(item.total)}</div></div><p class="booking-history-dates">วันที่ ${escapeHTML(item.startDate)} – ${escapeHTML(item.endDate)} · เวลา ${escapeHTML(item.startTime)}–${escapeHTML(item.endTime)}</p><div class="request-summary"><strong>${receipt?'สลิปที่แอดมินตรวจสอบแล้ว':'ใบเสนอราคาที่ผู้จองและผู้บริหารลงนาม'}</strong><br>${(item.priceItems||[]).map(row=>`${escapeHTML(row.label)} · ${money(row.amount)}`).join('<br>')}${receipt?`<br>${wfDownloadLink('ดาวน์โหลดสลิป',item.paymentSlip,item.id,'paymentSlip')}`:''}</div><div class="booking-history-footer"><button class="plain" type="button" data-wf-finance-print="${escapeHTML(item.id)}">เปิด / พิมพ์ ${receipt?'เอกสารประกอบ':'ใบเสนอราคาที่เซ็นแล้ว'}</button><label class="plain" style="cursor:pointer">แนบ${receipt?'ใบเสร็จ':'ใบแจ้งหนี้'}<input type="file" data-wf-finance-file="${escapeHTML(item.id)}" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"></label><span data-wf-finance-name="${escapeHTML(item.id)}">ยังไม่ได้เลือกไฟล์</span><button class="solid" type="button" data-wf-finance-send="${escapeHTML(item.id)}" disabled>ส่งกลับแอดมิน</button></div></article>`}).join('');list.querySelectorAll('[data-wf-finance-print]').forEach(button=>button.onclick=()=>{currentQuoteRecord=readBookingHistory().find(item=>item.id===button.dataset.wfFinancePrint);if(currentQuoteRecord)setView('quotation')});list.querySelectorAll('[data-wf-finance-file]').forEach(input=>input.onchange=()=>wfUpload(input,file=>{input.dataset.file=JSON.stringify(file);list.querySelector(`[data-wf-finance-name="${CSS.escape(input.dataset.wfFinanceFile)}"]`).textContent=file.name;list.querySelector(`[data-wf-finance-send="${CSS.escape(input.dataset.wfFinanceFile)}"]`).disabled=false}));list.querySelectorAll('[data-wf-finance-send]').forEach(button=>button.onclick=()=>{const input=list.querySelector(`[data-wf-finance-file="${CSS.escape(button.dataset.wfFinanceSend)}"]`),file=JSON.parse(input?.dataset.file||'null');if(!file)return;const receipt=readBookingHistory().find(item=>item.id===button.dataset.wfFinanceSend)?.status===wfStatuses.receiptWait;wfCommit(button.dataset.wfFinanceSend,item=>{if(receipt){item.receiptDocument=file;item.status=wfStatuses.receiptReturned;item.receiptReturnedAt=new Date().toISOString()}else{item.financeDocument=file;item.status=wfStatuses.invoiceReturned;item.invoiceReturnedAt=new Date().toISOString()}},receipt?'ส่งใบเสร็จกลับแอดมินแล้ว':'ส่งใบแจ้งหนี้กลับแอดมินแล้ว')})}
     renderFinanceQueue=wfRenderFinanceQueue;updateFinanceNav=function(){const count=readBookingHistory().filter(item=>[wfStatuses.financeWait,wfStatuses.receiptWait].includes(item.status)).length,nav=document.querySelector('#financeNav'),badge=document.querySelector('#financeCount');nav.hidden=roleSelect.value!=='finance';badge.hidden=!count;badge.textContent=String(count)};
-    function wfRenderHistory(){wfOriginalRenderHistory();const records=readBookingHistory().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));document.querySelectorAll('#historyList .booking-history-card').forEach((card,index)=>{const item=records[index];if(!item)return;const status=item.status||'pending',pill=card.querySelector('.booking-status-pill'),stages=card.querySelectorAll('.booking-stage'),footer=card.querySelector('.booking-history-footer');if(roleSelect.value==='admin'){footer.querySelector('[data-history-status]')?.closest('label')?.remove();footer.querySelectorAll('button').forEach(button=>{if(['ส่งใบเสนอราคา','พิมพ์ใบเสนอราคา'].includes(button.textContent.trim()))button.remove()})}pill.textContent=wfStatusLabel(item);pill.classList.toggle('approved',['receipt_sent','management_approved'].includes(status));if(stages[1]){stages[1].textContent=['pending','quoted'].includes(status)?'● รอแอดมินตรวจสอบ':'✓ ตรวจสอบคำขอแล้ว';stages[1].classList.toggle('current',['pending','quoted'].includes(status))}if(stages[2]){stages[2].textContent=wfStatusLabel(item);stages[2].classList.toggle('current',!['receipt_sent','rejected'].includes(status));stages[2].classList.toggle('done',['receipt_sent','rejected'].includes(status))}if(!footer)return;footer.querySelectorAll('[data-wf-customer-action],.wf-upload-row,.wf-doc-link').forEach(node=>node.remove());if(['internal','external'].includes(roleSelect.value)&&['quote_sent_to_customer','invoice_sent','payment_submitted'].includes(status)){const button=document.createElement('button');button.className='solid';button.type='button';button.dataset.wfCustomerAction=item.id;if(status==='quote_sent_to_customer'){if(!wfCanAcknowledge(item))return;button.textContent='เปิดใบเสนอราคาและลงนามรับทราบ';button.onclick=()=>{currentQuoteRecord=item;setView('quotation')}}else if(status==='invoice_sent'){button.textContent='แนบสลิปชำระเงิน';button.onclick=()=>{const input=footer.querySelector(`[data-wf-slip="${CSS.escape(item.id)}"]`);input?.click()}}else if(status==='payment_submitted'){button.textContent='สลิปส่งแล้ว · รอแอดมินตรวจสอบ';button.disabled=true}footer.append(button)}if(['internal','external'].includes(roleSelect.value)&&item.status==='invoice_sent'){const row=document.createElement('div');row.className='wf-upload-row';row.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap';row.innerHTML=`${wfDownloadLink('ดาวน์โหลดใบแจ้งหนี้',item.financeDocument,item.id,'financeDocument')} <label class="plain" style="cursor:pointer">เลือกสลิป <input type="file" data-wf-slip="${escapeHTML(item.id)}" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" hidden></label> <button class="solid" type="button" data-wf-slip-send="${escapeHTML(item.id)}" disabled>ส่งสลิปให้แอดมิน</button>`;footer.append(row);const input=row.querySelector('[data-wf-slip]'),send=row.querySelector('[data-wf-slip-send]');input.onchange=()=>wfUpload(input,file=>{input.dataset.file=JSON.stringify(file);row.querySelector('label').firstChild.textContent=`เลือกแล้ว: ${file.name} `;send.disabled=false});send.onclick=()=>{const file=JSON.parse(input.dataset.file||'null');if(!file){toast('เลือกไฟล์สลิปก่อนส่ง');return}wfCommit(item.id,record=>{record.paymentSlip=file;record.status=wfStatuses.paymentSubmitted;record.paymentSubmittedAt=new Date().toISOString()},'ส่งสลิปให้แอดมินตรวจสอบแล้ว')}}if(['internal','external'].includes(roleSelect.value)&&item.status==='receipt_sent'&&item.receiptDocument){const row=document.createElement('div');row.className='wf-doc-link';row.innerHTML=wfDownloadLink('ดาวน์โหลดใบเสร็จ',item.receiptDocument,item.id,'receiptDocument');footer.append(row)}});}
+    function wfRenderHistory(){wfOriginalRenderHistory();const records=visibleBookingHistory().sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));document.querySelectorAll('#historyList .booking-history-card').forEach((card,index)=>{const item=records[index];if(!item)return;const status=item.status||'pending',pill=card.querySelector('.booking-status-pill'),stages=card.querySelectorAll('.booking-stage'),footer=card.querySelector('.booking-history-footer');if(roleSelect.value==='admin'){footer.querySelector('[data-history-status]')?.closest('label')?.remove();footer.querySelectorAll('button').forEach(button=>{if(['ส่งใบเสนอราคา','พิมพ์ใบเสนอราคา'].includes(button.textContent.trim()))button.remove()})}pill.textContent=wfStatusLabel(item);pill.classList.toggle('approved',['receipt_sent','management_approved'].includes(status));if(stages[1]){stages[1].textContent=['pending','quoted'].includes(status)?'● รอแอดมินตรวจสอบ':'✓ ตรวจสอบคำขอแล้ว';stages[1].classList.toggle('current',['pending','quoted'].includes(status))}if(stages[2]){stages[2].textContent=wfStatusLabel(item);stages[2].classList.toggle('current',!['receipt_sent','rejected','cancelled'].includes(status));stages[2].classList.toggle('done',['receipt_sent','rejected','cancelled'].includes(status))}if(!footer)return;footer.querySelectorAll('[data-wf-customer-action],.wf-upload-row,.wf-doc-link').forEach(node=>node.remove());if(['internal','external'].includes(roleSelect.value)&&['quote_sent_to_customer','invoice_sent','payment_submitted'].includes(status)){const button=document.createElement('button');button.className='solid';button.type='button';button.dataset.wfCustomerAction=item.id;if(status==='quote_sent_to_customer'){if(!wfCanAcknowledge(item))return;button.textContent='เปิดใบเสนอราคาและลงนามรับทราบ';button.onclick=()=>{currentQuoteRecord=item;setView('quotation')}}else if(status==='invoice_sent'){button.textContent='แนบสลิปชำระเงิน';button.onclick=()=>{const input=footer.querySelector(`[data-wf-slip="${CSS.escape(item.id)}"]`);input?.click()}}else if(status==='payment_submitted'){button.textContent='สลิปส่งแล้ว · รอแอดมินตรวจสอบ';button.disabled=true}footer.append(button)}if(['internal','external'].includes(roleSelect.value)&&item.status==='invoice_sent'){const row=document.createElement('div');row.className='wf-upload-row';row.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap';row.innerHTML=`${wfDownloadLink('ดาวน์โหลดใบแจ้งหนี้',item.financeDocument,item.id,'financeDocument')} <label class="plain" style="cursor:pointer">เลือกสลิป <input type="file" data-wf-slip="${escapeHTML(item.id)}" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" hidden></label> <button class="solid" type="button" data-wf-slip-send="${escapeHTML(item.id)}" disabled>ส่งสลิปให้แอดมิน</button>`;footer.append(row);const input=row.querySelector('[data-wf-slip]'),send=row.querySelector('[data-wf-slip-send]');input.onchange=()=>wfUpload(input,file=>{input.dataset.file=JSON.stringify(file);row.querySelector('label').firstChild.textContent=`เลือกแล้ว: ${file.name} `;send.disabled=false});send.onclick=()=>{const file=JSON.parse(input.dataset.file||'null');if(!file){toast('เลือกไฟล์สลิปก่อนส่ง');return}wfCommit(item.id,record=>{record.paymentSlip=file;record.status=wfStatuses.paymentSubmitted;record.paymentSubmittedAt=new Date().toISOString()},'ส่งสลิปให้แอดมินตรวจสอบแล้ว')}}if(['internal','external'].includes(roleSelect.value)&&item.status==='receipt_sent'&&item.receiptDocument){const row=document.createElement('div');row.className='wf-doc-link';row.innerHTML=wfDownloadLink('ดาวน์โหลดใบเสร็จ',item.receiptDocument,item.id,'receiptDocument');footer.append(row)}});}
     const clearBookingHistoryButton = document.querySelector('#clearBookingHistory');
 
     function clearBookingHistory() {
@@ -965,7 +1364,6 @@
     document.querySelector('#calendarToday').onclick = () => { calendarAnchor = new Date(); renderBookingCalendar(); };
     document.querySelector('#calendarMonth').onclick = () => { calendarMode = 'month'; renderBookingCalendar(); };
     document.querySelector('#calendarWeek').onclick = () => { calendarMode = 'week'; renderBookingCalendar(); };
-    document.querySelector('#calendarBook').onclick = () => calendarBook();
     document.querySelector('#calendarBookDay').onclick = () => calendarBook(calendarSelectedDay);
     calendarRoom.onchange = calendarStatus.onchange = renderBookingCalendar;
     calendarGrid.onclick = event => {
@@ -993,10 +1391,10 @@
       updateBeforeBookingCalendar(records, notify);
       if (currentQuoteRecord && !document.querySelector('#quotationView').hidden) {
         const updated = records.find(item => item.id === currentQuoteRecord.id);
-        if (updated?.status === quoteRevisionStatus) {
+        if (updated && [quoteRevisionStatus,'cancelled'].includes(updated.status)) {
           currentQuoteRecord = null;
           setView(roleSelect.value === 'admin' ? 'review' : roleSelect.value === 'executive' ? 'management' : 'history');
-          toast('ใบเสนอราคาฉบับนี้ถูกยกเลิกเพื่อแก้ไข');
+          toast(updated.status === 'cancelled' ? 'คำขอจองนี้ถูกยกเลิกแล้ว' : 'ใบเสนอราคาฉบับนี้ถูกยกเลิกเพื่อแก้ไข');
         }
       }
       if (!calendarView.hidden) {
@@ -1005,14 +1403,64 @@
       }
     };
   </script>
+  <dialog id="roomlyCoordinatorDialog" class="roomly-coordinator" aria-labelledby="roomlyCoordinatorTitle" aria-describedby="roomlyCoordinatorDescription">
+    <div class="roomly-coordinator-header">
+      <h2 id="roomlyCoordinatorTitle">ข้อมูลผู้ประสานงาน</h2>
+      <p id="roomlyCoordinatorDescription">กรอกข้อมูลสำหรับติดต่อเรื่องการจองก่อนเริ่มใช้งานครั้งแรก</p>
+    </div>
+    <form id="roomlyCoordinatorForm" class="roomly-coordinator-form" method="post">
+      <p id="roomlyCoordinatorFeedback" class="roomly-auth-feedback error" role="alert" hidden></p>
+      <div class="roomly-coordinator-grid">
+        <fieldset class="roomly-coordinator-name roomly-coordinator-wide">
+          <legend>ชื่อผู้ประสานงาน</legend>
+          <div class="roomly-coordinator-name-fields">
+            <label>คำนำหน้า
+              <select name="namePrefix" autocomplete="honorific-prefix" autofocus required>
+                <option value="">เลือกคำนำหน้า</option>
+                <option value="นาย">นาย</option>
+                <option value="นาง">นาง</option>
+                <option value="นางสาว">นางสาว</option>
+                <option value="ดร.">ดร.</option>
+                <option value="ไม่ระบุ">ไม่ระบุ</option>
+              </select>
+            </label>
+            <label>ชื่อ<input name="firstName" type="text" maxlength="50" autocomplete="given-name" required></label>
+            <label>นามสกุล<input name="lastName" type="text" maxlength="50" autocomplete="family-name" required></label>
+          </div>
+        </fieldset>
+        <label>ตำแหน่ง<input name="position" type="text" maxlength="120" autocomplete="organization-title" required></label>
+        <label class="roomly-coordinator-wide">สังกัด/ส่วนงาน/หน่วยงาน/บริษัท<input name="affiliation" type="text" maxlength="180" autocomplete="organization" required></label>
+        <label>โทรศัพท์ติดต่อ<input name="phone" type="tel" maxlength="40" autocomplete="tel" required></label>
+        <label>อีเมล<input name="email" type="email" maxlength="254" autocomplete="email" required></label>
+      </div>
+      <div class="roomly-coordinator-actions">
+        <button id="roomlyManageRoles" type="button" hidden>จัดการยศผู้ใช้</button>
+        <button id="roomlyCoordinatorLogout" type="button">ออกจากระบบ</button>
+        <button id="roomlyProfileClose" type="button" hidden>ปิด</button>
+        <button id="roomlyProfileCancel" type="button" hidden>ยกเลิกการแก้ไข</button>
+        <button id="roomlyProfileEdit" type="button" hidden>แก้ไขข้อมูล</button>
+        <button class="roomly-auth-submit" type="submit" disabled>บันทึกและเริ่มใช้งาน</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="roomlyMemberRolesDialog" class="roomly-coordinator roomly-member-roles" aria-labelledby="roomlyMemberRolesTitle">
+    <div class="roomly-coordinator-header">
+      <h2 id="roomlyMemberRolesTitle">จัดการยศผู้ใช้</h2>
+      <p>ค้นหาผู้ใช้ เลือกยศ แล้วกดบันทึกในแถวของผู้ใช้นั้น</p>
+    </div>
+    <div class="roomly-member-roles-content">
+      <form id="roomlyMemberSearch" class="roomly-member-search">
+        <label>ชื่อหรืออีเมลผู้ใช้<input name="query" type="search" maxlength="120" placeholder="พิมพ์ชื่อหรืออีเมล" autofocus></label>
+        <button class="roomly-auth-submit" type="submit">ค้นหา</button>
+      </form>
+      <p id="roomlyMemberRoleStatus" role="status" aria-live="polite" hidden></p>
+      <div id="roomlyMemberRoleRows" class="roomly-member-list"></div>
+      <div class="roomly-coordinator-actions">
+        <button id="roomlyMembersPrev" type="button" hidden>ก่อนหน้า</button>
+        <button id="roomlyMembersNext" type="button" hidden>ถัดไป</button>
+        <button id="roomlyMembersClose" type="button">ปิด</button>
+      </div>
+    </div>
+  </dialog>
 </body>
 </html>
-
-
-
-
-
-
-
-
-

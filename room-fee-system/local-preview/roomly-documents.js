@@ -2,11 +2,11 @@
 const roomlyDocuments = (() => {
   const scriptRoot = new URL('.', document.currentScript.src);
   const pendingLibraries = new Map();
-  function loadLibrary(file) {
+  function loadScript(file) {
     if (!pendingLibraries.has(file)) {
       const loading = new Promise((resolve,reject) => {
         const script = document.createElement('script');
-        script.src = new URL('document-vendor/' + file, scriptRoot).href;
+        script.src = new URL(file,scriptRoot).href;
         script.onload = resolve;
         script.onerror = () => reject(new Error('โหลดเครื่องมือแปลงเอกสารไม่ได้'));
         document.head.append(script);
@@ -16,6 +16,8 @@ const roomlyDocuments = (() => {
     }
     return pendingLibraries.get(file);
   }
+
+  const loadLibrary = file => loadScript('document-vendor/' + file);
 
   function save(blob, filename) {
     const url = URL.createObjectURL(blob);
@@ -251,5 +253,201 @@ const roomlyDocuments = (() => {
     return word.Packer.toBlob(new word.Document({sections}));
   }
 
-  return {save,quotationPdf,attachment};
+
+  const bookingMonths = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน',
+    'กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+  const requestRoomMarks = {
+    'Techno Park I':[60,572], 'Techno Park II':[238.9,572],
+    'Techno Park III':[60,598.3], 'Techno Park IV':[237,598.3]
+  };
+
+  function bookingDateParts(date) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date || '');
+    return match ? [String(Number(match[3])), bookingMonths[Number(match[2])-1], Number(match[1])+543] : [];
+  }
+
+  function bookingDateKey(iso) {
+    const day = new Date(iso);
+    if (!Number.isFinite(day.getTime())) return '';
+    const parts = new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(day);
+    const byType = Object.fromEntries(parts.map(part => [part.type,part.value]));
+    return byType.year+'-'+byType.month+'-'+byType.day;
+  }
+
+  function bookingMinutes(value) {
+    const match = /^(\d{2}):(\d{2})$/.exec(value || '');
+    return match ? Number(match[1])*60+Number(match[2]) : 0;
+  }
+
+  function bookingAmount(value) {
+    return Number(value || 0).toLocaleString('en-US',{maximumFractionDigits:2});
+  }
+
+  function bookingFeeType(label, addons) {
+    if (addons.some(name => label === name || label.startsWith(name+' (') || label.startsWith(name+' ·'))) return 'extras';
+    if (/^เงินประกันความเสียหาย/.test(label)) return 'deposit';
+    if (/^ค่าห้องล่วงเวลา/.test(label)) return 'roomOvertime';
+    if (/^ค่าห้อง/.test(label)) return 'room';
+    if (/^ค่าพนักงานทำความสะอาด|^ค่าแม่บ้านล่วงเวลา/.test(label)) return 'cleaning';
+    if (/^ค่าพนักงานดูแลห้อง|^ค่ารปภ\.\/ผู้ดูแลห้องล่วงเวลา/.test(label)) return 'attendant';
+    return 'extras';
+  }
+
+  async function bookingRequestPreview(item) {
+    const form = item.bookingForm;
+    if (!form?.contact) throw new Error('ไม่พบสำเนาข้อมูลแบบฟอร์มของคำขอนี้');
+    await loadScript('booking-request-template.js');
+    const images = await Promise.all(roomlyBookingTemplate.map(page => getImage(page.image)));
+    const pages = roomlyBookingTemplate.map((page,index) => {
+      const image = images[index];
+      const layer = canvasPage(image.width,image.height);
+      layer.context.drawImage(image,0,0);
+      layer.context.scale(image.width/page.width,image.height/page.height);
+      layer.context.fillStyle = '#000';
+      layer.context.strokeStyle = '#000';
+      return layer;
+    });
+    const extraDetails = form.contactRecovered ? ['ข้อมูลผู้ประสานงานสำหรับคำขอเดิมดึงจากโปรไฟล์ปัจจุบัน'] : form.reconstructed ? ['คำขอเดิมก่อนเริ่มแนบแบบฟอร์ม ข้อมูลผู้ประสานงานที่ไม่ได้บันทึกจะเว้นว่าง'] : [];
+    const format = size => size+'px "Leelawadee UI",Tahoma,sans-serif';
+    const c = pages[0].context;
+    const costs = pages[1].context;
+
+    function write(context,value,x,baseline,maxWidth,label) {
+      if (value == null || value === '') return;
+      const raw = String(value).trim();
+      let size = 10;
+      context.font = format(size);
+      while (size > 7 && context.measureText(raw).width > maxWidth) context.font = format(--size);
+      let visible = raw;
+      if (context.measureText(raw).width > maxWidth) {
+        extraDetails.push(label+' '+raw);
+        visible = 'ดูรายละเอียดแนบท้าย';
+        if (context.measureText(visible).width > maxWidth) visible = 'ดูแนบ';
+      }
+      context.textBaseline = 'alphabetic';
+      context.fillText(visible,x,baseline-4.8);
+    }
+
+    function mark(context,x,y) {
+      context.lineWidth = 1.25;
+      context.beginPath();
+      context.moveTo(x+2,y+7.6);
+      context.lineTo(x+4.7,y+9.7);
+      context.lineTo(x+10.5,y+3.7);
+      context.stroke();
+    }
+
+    function writeDate(date, positions, baseline) {
+      const values = bookingDateParts(date);
+      positions.forEach(([x,width],i) => write(c,values[i],x,baseline,width,'วันที่'));
+    }
+
+    const contact = form.contact;
+    const requester = form.customerType;
+    writeDate(bookingDateKey(item.createdAt),[[347,18],[397,80],[505,38]],110.6);
+    write(c,contact.fullName,160,212.1,188,'ชื่อผู้ประสานงาน');
+    write(c,contact.position,399,212.1,128,'ตำแหน่ง');
+    write(c,contact.affiliation,182,237.2,331,'สังกัด/หน่วยงาน');
+    write(c,contact.phone,114,262.4,142,'โทรศัพท์');
+    write(c,contact.email,294,262.4,230,'อีเมล');
+    if (requester === 'internal') {
+      mark(c,60,308.5);
+      write(c,contact.organization || contact.affiliation,341,320.1,166,'คณะ/สำนัก/สถาบัน');
+    } else if (requester === 'external') {
+      mark(c,60,335.9);
+      write(c,contact.organization || contact.affiliation,329,347.5,192,'บริษัท/องค์กร');
+    }
+
+    write(c,item.activityName,165,423.9,356,'ชื่องาน');
+    const objectiveMarks = {academic:464.9,community:491.2,other:517.5};
+    for (const objective of item.objectives || []) {
+      if (Object.hasOwn(objectiveMarks,objective)) mark(c,60,objectiveMarks[objective]);
+      if (objective === 'other') write(c,item.objectiveDetails,192,529.1,340,'วัตถุประสงค์อื่น ๆ');
+    }
+
+    const roomName = item.roomName || '';
+    const officialName = roomName === 'Techno Park IV (ห้องจัดเลี้ยง)' ? 'Techno Park IV' : roomName;
+    if (Object.hasOwn(requestRoomMarks,officialName)) mark(c,...requestRoomMarks[officialName]);
+    else if (roomName) extraDetails.push('ห้องที่จอง '+roomName);
+    if (Number.isInteger(item.attendeeCount) && item.attendeeCount > 0) write(c,item.attendeeCount,354,556,40,'จำนวนผู้เข้าร่วม');
+
+    writeDate(item.startDate,[[144,17],[192,54],[268,31]],661.1);
+    writeDate(item.endDate,[[337,17],[386,54],[462,31]],661.1);
+    const start = Date.parse(item.startDate+'T00:00:00Z');
+    const end = Date.parse(item.endDate+'T00:00:00Z');
+    const days = Number.isFinite(start) && end >= start ? (end-start)/86400000+1 : 0;
+    if (days > 0) {
+      const checkDays = Array.from({length:Math.min(7,days)},(_,i) => new Date(start+i*86400000).getUTCDay());
+      if (checkDays.some(day=>day>0&&day<6)) mark(c,118.3,675.8);
+      if (checkDays.some(day=>day===0||day===6)) mark(c,245.7,675.8);
+    }
+    const startMins = bookingMinutes(item.startTime);
+    const endMins = bookingMinutes(item.endTime);
+    const hours = Math.max(0,endMins-startMins)/60;
+    const overtime = Math.max(0,hours-8);
+    write(c,item.startTime?.replace(':','.'),185,710.6,32,'เวลาเริ่ม');
+    write(c,item.endTime?.replace(':','.'),265,710.6,32,'เวลาสิ้นสุด');
+    if (hours) {
+      write(c,bookingAmount(hours),393,710.6,25,'ชั่วโมงใช้งานต่อวัน');
+      if (hours <= 4) mark(c,142.2,725.3);
+      else if (hours <= 8) mark(c,57,751.6);
+      else {
+        mark(c,222.7,751.6);
+        write(c,bookingAmount(overtime),379,763.2,25,'ชั่วโมงล่วงเวลาต่อวัน');
+      }
+    }
+    if (days > 1) extraDetails.push('ระยะเวลาที่ระบุในแบบฟอร์มเป็นชั่วโมงต่อวัน ใช้บริการ '+days+' วัน');
+
+    const amounts = {room:0,roomOvertime:0,cleaning:0,attendant:0,deposit:0,extras:0};
+    const addons = item.addons || [];
+    for (const row of form.priceItems || []) {
+      const name = String(row.label || '');
+      const key = bookingFeeType(name,addons);
+      amounts[key] += Number(row.amount) || 0;
+      if (key === 'extras') extraDetails.push(name+' '+bookingAmount(row.amount)+' บาท');
+    }
+    if ((form.priceItems || []).length) {
+      mark(costs,51,77.2);
+      for (const [key,y] of [['room',156.2],['roomOvertime',378],['cleaning',455.5],['attendant',551.1],['deposit',671.7]]) {
+        if (!amounts[key]) continue;
+        const quantity = key === 'deposit' ? 1 : key === 'roomOvertime'
+          ? Math.max(0,Math.ceil((endMins-Math.max(startMins,requester === 'internal' ? 1020 : 960))/60))*days : days;
+        write(costs,quantity || '',key === 'roomOvertime' ? 423 : 421,y,15,'จำนวนครั้ง/ชั่วโมง');
+        write(costs,bookingAmount(amounts[key]),key === 'roomOvertime' ? 460 : 488,y,key === 'roomOvertime' ? 65 : 40,'ยอด '+key);
+      }
+      const standardTotal = amounts.room+amounts.roomOvertime+amounts.cleaning+amounts.attendant;
+      write(costs,bookingAmount(standardTotal),488,628.6,40,'รวมค่าธรรมเนียมและค่าบำรุง');
+    }
+    if (extraDetails.length && Number.isFinite(Number(form.total))) extraDetails.push('ยอดประมาณการจากข้อมูลคำขอ '+bookingAmount(form.total)+' บาท');
+
+    if (extraDetails.length) {
+      let layer, y;
+      function appendixPage() {
+        layer = canvasPage(1550,2190);
+        pages.push(layer);
+        layer.context.font = 'bold 46px "Leelawadee UI",Tahoma,sans-serif';
+        layer.context.fillText('รายละเอียดแนบท้ายแบบฟอร์มขอใช้บริการ',125,165);
+        layer.context.font = '32px "Leelawadee UI",Tahoma,sans-serif';
+        layer.context.fillText('เลขที่คำขอ '+item.id,125,222);
+        y = 308;
+      }
+      appendixPage();
+      for (const detail of extraDetails) {
+        for (const line of wrappedText(layer.context,detail,1290)) {
+          if (y > 2000) appendixPage();
+          layer.context.fillText(line,125,y);
+          y += 50;
+        }
+        y += 24;
+      }
+    }
+    const canvases = pages.map(page=>page.canvas);
+    return {pages:canvases,toPdf:()=>pdfFromPages(canvases)};
+  }
+
+  async function bookingRequestPdf(item) {
+    return (await bookingRequestPreview(item)).toPdf();
+  }
+
+  return {save,quotationPdf,attachment,bookingRequestPdf,bookingRequestPreview};
 })();

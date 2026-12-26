@@ -54,6 +54,40 @@ docker compose up --build
 
 > หน้า `/login` เป็นการเข้าสู่ระบบจำลองสำหรับช่วงพัฒนาเท่านั้น (`AUTH_MODE=dev`) ก่อนใช้งานจริงต้องเปลี่ยนเป็น SSO ใน `api/src/middleware/auth.ts`
 
+## ฐานข้อมูลบน Supabase
+
+ไฟล์ [supabase/setup.sql](supabase/setup.sql) สร้าง 19 ตารางในสคีมา `roomly` ตาม Prisma migration `20261211155120_init` เมื่อรันครั้งแรกใน SQL Editor หากสคีมามีอยู่แล้ว สคริปต์จะตรวจตารางและสิทธิ์เข้าถึงของสคีมาเดิม ผลลัพธ์ที่คาดไว้คือ `roomly_tables = 19`, `rls_enabled = 19`, `missing_tables = null` และสิทธิ์เข้าถึงสคีมาของ `anon` และ `authenticated` เป็น `false` ทั้งคู่ หาก `missing_tables` แสดงรายชื่อตาราง ให้ตรวจสอบสคีมาเดิมก่อนลงข้อมูล
+
+| ข้อมูล | ตาราง |
+|---|---|
+| ผู้ใช้ บทบาท ผู้ติดต่อ และหน่วยงาน | `app_user`, `organization` |
+| ห้อง ความจุ รูปแบบการจัดห้อง ราคา ระเบียบ และบริการเสริม | `room`, `room_layout`, `rate_rule`, `regulation`, `addon` |
+| คำขอใช้ห้อง วันเวลาใช้จริงและที่จอง บริการที่เลือก และรายการคำนวณราคา | `booking_request`, `request_item`, `request_addon`, `charge_line` |
+| ขั้นอนุมัติและประวัติการเปลี่ยนสถานะ | `approval_step`, `status_log` |
+| ใบเสนอราคา ใบแจ้งหนี้ ใบเสร็จ และเงินประกัน | `quotation`, `invoice`, `receipt`, `deposit` |
+| คำถามและผลแบบประเมินหลังใช้ห้อง | `survey_question`, `survey_response` |
+
+รายงานรวมข้อมูลจากตารางคำขอ การใช้ห้อง และใบเสร็จ ส่วนตารางเอกสารเก็บเลขที่ ยอด สถานะ และพาธไฟล์ตามที่ Express ใช้อยู่ ไฟล์จริงอยู่ใน `UPLOAD_DIR` ของ API
+
+สำหรับ Express/Prisma ให้ตั้ง `DATABASE_URL` ของเซิร์ฟเวอร์เป็น PostgreSQL connection string จากเมนู **Connect** โดยเลือก **Session pooler** พอร์ต `5432` และเพิ่ม `?schema=roomly&sslmode=require` ท้าย URL (ถ้ามี query string อยู่แล้ว ให้ต่อด้วย `&`) ใช้รหัสผ่านฐานข้อมูลใน URL และเก็บค่านี้ไว้ฝั่งเซิร์ฟเวอร์
+
+เมื่อสร้างตารางผ่าน SQL Editor แล้ว ให้รันใน `room-fee-system/api` หลังตั้ง `DATABASE_URL` และติดตั้ง dependencies เพื่อให้ Prisma บันทึก migration ที่ใช้ไปแล้วและจัดการ migration ถัดไปได้
+
+```powershell
+npx prisma migrate resolve --applied 20261211155120_init
+npx prisma migrate deploy
+```
+
+Express เป็นช่องทางจัดการคำขอจองของเว็บ Next.js สคีมา `roomly` เปิด RLS ครบทุกตาราง และสคริปต์ตั้งต้นสร้างตารางเปล่า
+
+### สมัครสมาชิกจากหน้า Roomly Preview
+
+เปิด [local-preview/index.html](local-preview/index.html) จากเว็บเซิร์ฟเวอร์ของโปรเจกต์ หน้า Preview ใช้ Supabase Auth สำหรับสมัครสมาชิกและเข้าสู่ระบบ ให้รัน [supabase/account-sync.sql](supabase/account-sync.sql) ใน SQL Editor หลัง `setup.sql` เพื่อบันทึกชื่อ อีเมล และประเภทผู้จองลง `roomly.app_user` เมื่อสมัคร จากนั้นฟอร์มข้อมูลผู้ประสานงานจะอัปเดตเบอร์ อีเมลติดต่อ ตำแหน่ง และสังกัดในแถวเดิม ฐานข้อมูลกำหนดบทบาท `REQUESTER` ให้บัญชีใหม่เสมอ
+
+ดูบัญชีได้ใน **Authentication → Users** และดูโปรไฟล์ได้ใน **Table Editor → roomly → app_user** ตั้ง **Authentication → URL Configuration** ให้ตรงกับ URL ที่เปิดหน้า Preview เพื่อให้ลิงก์ยืนยันพากลับมาที่ Roomly หากใช้บริการส่งอีเมลเริ่มต้นของ Supabase ให้ทดสอบกับอีเมลสมาชิกทีมโปรเจกต์ การสมัครด้วยอีเมลทั่วไปต้องมี Custom SMTP หรือ Send Email Hook
+
+บัญชี Preview ที่เคยสร้างในเบราว์เซอร์ต้องสมัครใหม่ รายการจองตัวอย่างยังบันทึกในเบราว์เซอร์
+
 ## โครงสร้างโฟลเดอร์
 
 ```
